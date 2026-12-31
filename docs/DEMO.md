@@ -12,4 +12,4 @@ verisi ya da anahtar ekranda görünmesin.
 | 2:10 | Ayar sayfası, bağlantılar | "Anahtarlar şifreli; bağlantılar tek tıkla." |
 | 2:40 | README'deki mimari şeması | "Web, kuyruk, worker; testlerle birlikte." |
 
-"Ne denendi" tablosunun sağ sütunundaki entegrasyonları demoda gösterme.
+Önceden kendi hesabınla çalıştırmadığın bir entegrasyonu demoda gösterme.
