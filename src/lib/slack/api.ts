@@ -32,7 +32,7 @@ export function slack(teamId: string): SlackApi {
   }
   return {
     post: (channel, thread_ts, text, blocks) =>
-      call('chat.postMessage', { channel, thread_ts, text: escape(text).slice(0, 39_000), blocks }),
+      call('chat.postMessage', { channel, thread_ts, text: escape(text).slice(0, 39_000), blocks, unfurl_links: false, unfurl_media: false }),
     react: (channel, timestamp, name) => call('reactions.add', { channel, timestamp, name }),
     unreact: (channel, timestamp, name) => call('reactions.remove', { channel, timestamp, name }),
   };

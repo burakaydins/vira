@@ -1,0 +1,45 @@
+'use server';
+
+import { redirect } from 'next/navigation';
+import { SettingsError, saveSettings, setMember, type Admin } from '../../lib/teams';
+import { currentAdmin } from '../../lib/web';
+
+async function run(work: (admin: Admin) => Promise<void>) {
+  const admin = await currentAdmin();
+  if (!admin) redirect('/giris?hata=1');
+  let result = 'ok=1';
+  try {
+    await work(admin);
+  } catch (e) {
+    if (!(e instanceof SettingsError)) throw e;
+    result = `hata=${e.code}`;
+  }
+  redirect(`/ayarlar?${result}`);
+}
+
+const num = (f: FormData, k: string) => {
+  const v = String(f.get(k) ?? '').trim().replace(',', '.');
+  return v ? Number(v) : Number.NaN;
+};
+
+export async function save(form: FormData) {
+  await run((admin) =>
+    saveSettings(admin, {
+      anthropicKey: String(form.get('anthropicKey') ?? '').trim() || undefined,
+      model: String(form.get('model') ?? '').trim(),
+      inputUsdPerMTok: num(form, 'input'),
+      outputUsdPerMTok: num(form, 'output'),
+      cacheReadUsdPerMTok: num(form, 'cacheRead'),
+      monthlyLimitUsd: num(form, 'limit'),
+    }),
+  );
+}
+
+export async function saveMember(form: FormData) {
+  await run((admin) =>
+    setMember(admin, String(form.get('userId') ?? '').trim().toUpperCase(), {
+      isAdmin: form.get('isAdmin') === 'on',
+      canReplyReviews: form.get('canReplyReviews') === 'on',
+    }),
+  );
+}
