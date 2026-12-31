@@ -1,0 +1,11 @@
+node_modules/
+.next/
+.env
+.env.*
+!.env.example
+*.p8
+*.pem
+.superpowers/
+.DS_Store
+next-env.d.ts
+*.tsbuildinfo
