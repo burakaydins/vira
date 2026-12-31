@@ -2,7 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import Anthropic from '@anthropic-ai/sdk';
 import { and, eq, gt, sql } from 'drizzle-orm';
 import { db } from '../db/client';
-import { connections, members, sessions, teams, threads } from '../db/schema';
+import { actions, connections, jobs, members, sessions, teams, threads, usage } from '../db/schema';
 import { GEMINI_API } from './ai/gemini';
 import { monthSpend } from './ai/model';
 import { open, seal } from './crypto';
@@ -217,6 +217,20 @@ export async function settingsView(admin: Admin) {
       .from(connections)
       .where(eq(connections.teamId, admin.teamId)),
   };
+}
+
+/** Ekibin her şeyini siler (yönetici isteği ya da Slack'ten kaldırma). */
+export async function purgeTeam(teamId: string): Promise<void> {
+  await db.transaction(async (tx) => {
+    for (const t of [members, jobs, threads, actions, usage, sessions, connections])
+      await tx.delete(t).where(eq(t.teamId, teamId));
+    await tx.delete(teams).where(eq(teams.id, teamId));
+  });
+}
+
+export async function deleteTeam(admin: Admin): Promise<void> {
+  await requireAdmin(admin);
+  await purgeTeam(admin.teamId);
 }
 
 export async function disconnect(admin: Admin, kind: 'github' | 'appstore') {

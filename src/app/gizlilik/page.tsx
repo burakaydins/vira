@@ -1,0 +1,37 @@
+export const dynamic = 'force-dynamic';
+export const metadata = { title: 'Vira · Gizlilik' };
+
+export default function Privacy() {
+  const contact = process.env.CONTACT_EMAIL;
+  return (
+    <>
+      <h1>Gizlilik</h1>
+      <h2>Ne saklanır</h2>
+      <ul>
+        <li>Slack çalışma alanının kimliği ve adı, üye kimlikleri ve yetkileri.</li>
+        <li>Vira’yı etiketlediğin ya da ona yazdığın mesajlar ve cevapları (konuşma geçmişi).</li>
+        <li>Vira’nın senin isteğinle okuduğu kod, issue, yorum ve çökme kayıtları (geçmişin parçası olarak).</li>
+        <li>Slack, yapay zekâ, GitHub ve App Store Connect anahtarları; şifrelenmiş olarak.</li>
+        <li>Tahmini harcama kayıtları.</li>
+      </ul>
+      <h2>Kime gönderilir</h2>
+      <p>
+        Cevap üretmek için mesajlar ve okunan içerik, ekibinin seçtiği yapay zekâ sağlayıcısına (Anthropic ya da Google)
+        ekibinin kendi anahtarıyla gönderilir. Saklama ve kullanım o sağlayıcının koşullarına bağlıdır. Gemini’nin
+        ücretsiz katmanında gönderilen veriler Google tarafından ürün geliştirmede kullanılabilir.
+      </p>
+      <p>Onayladığın işler GitHub’a ya da App Store Connect’e gönderilir. Veriler satılmaz, reklam için kullanılmaz.</p>
+      <h2>Ne kadar saklanır</h2>
+      <ul>
+        <li>Mesaj kuyruğu ve onay kayıtları 30 gün sonra silinir.</li>
+        <li>Konuşma geçmişi, anahtarlar ve ayarlar sen silene kadar kalır.</li>
+      </ul>
+      <h2>Silme</h2>
+      <p>
+        Yönetici, ayar sayfasındaki “Tüm verilerimizi sil” ile ya da Vira’yı Slack’ten kaldırarak ekibin verisini siler.
+        Sunucu yedekleri varsa oradan silinmesi daha uzun sürebilir.
+      </p>
+      {contact && <p>Sorular için: <a href={`mailto:${contact}`}>{contact}</a></p>}
+    </>
+  );
+}

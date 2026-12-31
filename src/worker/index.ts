@@ -1,6 +1,6 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import { callModel } from '../lib/ai/model';
-import { claim, renew } from '../lib/queue';
+import { claim, cleanup, renew } from '../lib/queue';
 import { slack } from '../lib/slack/api';
 import { handleJob } from './handle';
 
@@ -26,6 +26,10 @@ async function loop() {
     }
   }
 }
+
+const tidy = () => cleanup().catch((e) => console.error('temizlik hatası', e instanceof Error ? e.message : 'bilinmiyor'));
+void tidy();
+setInterval(tidy, 3_600_000);
 
 const n = Number(process.env.WORKER_CONCURRENCY) || 4;
 console.log(`Vira işçisi çalışıyor (${n})`);

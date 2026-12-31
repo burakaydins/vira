@@ -1,6 +1,6 @@
 import { settingsView } from '../../lib/teams';
 import { currentAdmin } from '../../lib/web';
-import { connectAppStore, remove, save, saveMember } from './actions';
+import { connectAppStore, remove, removeTeam, save, saveMember } from './actions';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,6 +11,7 @@ const ERRORS: Record<string, string> = {
   sonadmin: 'En az bir yönetici kalmalı.',
   yetki: 'Bunu yalnız yöneticiler yapabilir.',
   appstore: 'App Store Connect anahtarı çalışmadı; kaydedilmedi.',
+  onay: 'Silmek için kutuya SİL yaz.',
   github: 'GitHub bağlanamadı. Ayarlar sayfasından tekrar dene.',
 };
 
@@ -112,6 +113,17 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <form action={saveMember}>
           <label>Başka üye ekle (Slack üye kimliği)<input name="userId" required /></label>
           <div className="row"><MemberFields /></div>
+        </form>
+      </section>
+
+      <section>
+        <h2>Verileri sil</h2>
+        <p className="muted">
+          Ekibinin anahtarları, konuşma geçmişi ve ayarları kalıcı olarak silinir. Geri alınamaz. <a href="/gizlilik">Gizlilik</a>
+        </p>
+        <form action={removeTeam}>
+          <label>Onaylamak için SİL yaz<input name="onay" autoComplete="off" required /></label>
+          <button>Tüm verilerimizi sil</button>
         </form>
       </section>
     </>

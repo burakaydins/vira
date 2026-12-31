@@ -1,7 +1,7 @@
 'use server';
 
 import { redirect } from 'next/navigation';
-import { SettingsError, disconnect, saveSettings, setMember, type Admin } from '../../lib/teams';
+import { SettingsError, deleteTeam, disconnect, saveSettings, setMember, type Admin } from '../../lib/teams';
 import { saveAppStore } from '../../lib/connect/appstore';
 import { currentAdmin } from '../../lib/web';
 
@@ -49,6 +49,14 @@ export async function saveMember(form: FormData) {
 export async function remove(form: FormData) {
   const kind = form.get('kind') === 'appstore' ? 'appstore' : 'github';
   await run((admin) => disconnect(admin, kind));
+}
+
+export async function removeTeam(form: FormData) {
+  const admin = await currentAdmin();
+  if (!admin) redirect('/giris?hata=1');
+  if (String(form.get('onay') ?? '').trim().toLocaleUpperCase('tr') !== 'SİL') redirect('/ayarlar?hata=onay');
+  await deleteTeam(admin);
+  redirect('/?silindi=1');
 }
 
 export async function connectAppStore(form: FormData) {
