@@ -1,7 +1,7 @@
 # Vira
 
-iOS ekipleri için Slack asistanı. Sohbet eder, GitHub ve App Store Connect'i kullanır; dışarıya
-yazan her işi **Onayla / Vazgeç** düğmesiyle sorar.
+Ekipler için Slack asistanı. Sohbet eder, GitHub'da ve ekip araçlarında iş yapar; dışarıya
+yazan her işi **Onayla / Vazgeç** düğmesiyle sorar. iOS ekipleri için App Store Connect desteği de vardır.
 
 Kendi sunucunda çalışır: her ekip kendi Slack uygulamasını ve yapay zekâ anahtarını (Claude ya da
 Gemini) getirir. Bir kurulum tek bir Slack çalışma alanına hizmet eder. Lisans: [MIT](LICENSE).
@@ -11,7 +11,7 @@ Gemini) getirir. Bir kurulum tek bir Slack çalışma alanına hizmet eder. Lisa
 ## Neler yapar
 - Slack'te kanalda etiketlenince ya da özelden sohbet eder, konunun geçmişini hatırlar.
 - GitHub'da kod ve issue okur; onayla issue açar, `vira/…` dalına commit atar, PR açar ve birleştirir.
-- App Store Connect'te sürüm, TestFlight, yorum ve çökme bilgilerini okur.
+- iOS ekipleri için: App Store Connect'te sürüm, TestFlight, yorum ve çökme bilgilerini okur.
 - Jira, Trello, GitLab ve MCP sunucularına (Linear, Notion, Sentry …) bağlanır.
 - "Yarın 9'da hatırlat", "her sabah açık işleri özetle" gibi zamanlı görevler çalıştırır.
 

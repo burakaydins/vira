@@ -1,5 +1,5 @@
 {
-  "display_information": { "name": "Vira", "description": "iOS ekibinin asistanı", "background_color": "#0E4C7A" },
+  "display_information": { "name": "Vira", "description": "Ekibinin asistanı", "background_color": "#0E4C7A" },
   "features": {
     "bot_user": { "display_name": "Vira", "always_online": true },
     "app_home": { "messages_tab_enabled": true, "messages_tab_read_only_enabled": false }
