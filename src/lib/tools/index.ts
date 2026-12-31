@@ -1,0 +1,18 @@
+import type { Ctx, Tool, ToolProvider } from '../agent/tool';
+
+export const providers: ToolProvider[] = [];
+
+export async function toolsFor(ctx: Ctx, from: ToolProvider[] = providers): Promise<Tool[]> {
+  const out: Tool[] = [];
+  const names = new Set<string>();
+  for (const provider of from) {
+    for (const t of await provider(ctx)) {
+      if (t.kind === 'write' && !t.preview) throw new Error(`${t.name}: yazma aracında önizleme yok`);
+      if (names.has(t.name)) throw new Error(`${t.name} iki kez tanımlı`);
+      names.add(t.name);
+      if (t.allowed && !(await t.allowed(ctx))) continue;
+      out.push(t);
+    }
+  }
+  return out;
+}
