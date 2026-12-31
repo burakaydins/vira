@@ -1,4 +1,4 @@
-import { settingsView } from '../../lib/teams';
+import { activityView, settingsView } from '../../lib/teams';
 import { currentAdmin } from '../../lib/web';
 import { connectAppStore, remove, removeTeam, save, saveMember } from './actions';
 
@@ -15,6 +15,11 @@ const ERRORS: Record<string, string> = {
   github: 'GitHub bağlanamadı. Ayarlar sayfasından tekrar dene.',
 };
 
+const STATUS: Record<string, string> = {
+  pending: 'onay bekliyor', approved: 'sırada', running: 'yapılıyor', done: 'yapıldı',
+  failed: 'yapılamadı', cancelled: 'vazgeçildi', unknown: 'sonucu belirsiz',
+};
+
 function MemberFields({ admin, reviews }: { admin?: boolean; reviews?: boolean }) {
   return (
     <>
@@ -29,6 +34,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const admin = await currentAdmin();
   if (!admin) return <p className="note">Oturum yok. Vira’ya özelden “ayarlar” yazıp giriş bağlantısı al.</p>;
   const view = await settingsView(admin);
+  const activity = await activityView(admin);
   const { ok, hata } = await searchParams;
   const appstore = view.connections.find((c) => c.kind === 'appstore');
   const github = view.connections.find((c) => c.kind === 'github');
@@ -65,6 +71,21 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <label>Önbellekten okuma fiyatı ($ / milyon token)<input name="cacheRead" inputMode="decimal" defaultValue={view.cacheReadUsdPerMTok} key={view.cacheReadUsdPerMTok} required /></label>
           <button>Kaydet</button>
         </form>
+      </section>
+
+      <section>
+        <h2>Kullanım</h2>
+        <p>Bu ay {activity.month.calls} model çağrısı, tahmini {activity.month.costUsd.toFixed(2)} $.</p>
+        {activity.actions.length > 0 && (
+          <ul>
+            {activity.actions.map((a, i) => (
+              <li key={i}>
+                {a.at.toLocaleDateString('tr-TR')} · {a.tool} · {a.requester} · {STATUS[a.status] ?? a.status}
+              </li>
+            ))}
+          </ul>
+        )}
+        <p><a href="/ayarlar/disa-aktar">Verilerimizi indir (JSON)</a></p>
       </section>
 
       <section>

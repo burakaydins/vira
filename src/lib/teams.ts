@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import Anthropic from '@anthropic-ai/sdk';
-import { and, eq, gt, ne, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, ne, sql } from 'drizzle-orm';
 import { db } from '../db/client';
 import { actions, connections, jobs, members, sessions, teams, threads, usage } from '../db/schema';
 import { GEMINI_API } from './ai/gemini';
@@ -47,6 +47,7 @@ export class OtherWorkspaceError extends Error {}
 
 export async function installTeam(t: { teamId: string; name: string; botToken: string; installer: string }) {
   const botToken = seal(t.botToken, `team:${t.teamId}:bot`);
+  if (process.env.SLACK_TEAM_ID && t.teamId !== process.env.SLACK_TEAM_ID) throw new OtherWorkspaceError();
   await db.transaction(async (tx) => {
     // İki alan aynı anda kurulamasın.
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('vira.install'))`);
@@ -223,6 +224,44 @@ export async function settingsView(admin: Admin) {
       .select({ kind: connections.kind, config: connections.config })
       .from(connections)
       .where(eq(connections.teamId, admin.teamId)),
+  };
+}
+
+/** Bu ayın kullanımı ve son onaylı işler. */
+export async function activityView(admin: Admin) {
+  await requireAdmin(admin);
+  const [month] = await db
+    .select({ calls: sql<number>`count(*)::int`, costUsd: sql<number>`coalesce(sum(${usage.costUsd}), 0)::float` })
+    .from(usage)
+    .where(and(eq(usage.teamId, admin.teamId), sql`${usage.createdAt} >= date_trunc('month', now())`));
+  const recent = await db
+    .select({ tool: actions.tool, requester: actions.requester, status: actions.status, expiresAt: actions.expiresAt })
+    .from(actions)
+    .where(eq(actions.teamId, admin.teamId))
+    .orderBy(desc(actions.expiresAt))
+    .limit(20);
+  // Onay süresi 24 saat: istek zamanı bundan bulunur.
+  return {
+    month,
+    actions: recent.map(({ expiresAt, ...a }) => ({ ...a, at: new Date(expiresAt.getTime() - 86_400_000) })),
+  };
+}
+
+/** Ekibin verisinin dökümü. Anahtarlar hiçbir biçimde girmez. */
+export async function exportData(admin: Admin) {
+  await requireAdmin(admin);
+  const id = admin.teamId;
+  const [team] = await db
+    .select({ id: teams.id, name: teams.name, provider: teams.provider, model: teams.model, monthlyLimitUsd: teams.monthlyLimitUsd })
+    .from(teams)
+    .where(eq(teams.id, id));
+  return {
+    team,
+    members: await db.select().from(members).where(eq(members.teamId, id)),
+    conversations: await db.select({ threadKey: threads.threadKey, messages: threads.messages, notes: threads.notes }).from(threads).where(eq(threads.teamId, id)),
+    actions: await db.select().from(actions).where(eq(actions.teamId, id)),
+    usage: await db.select().from(usage).where(eq(usage.teamId, id)),
+    connections: await db.select({ kind: connections.kind, config: connections.config }).from(connections).where(eq(connections.teamId, id)),
   };
 }
 

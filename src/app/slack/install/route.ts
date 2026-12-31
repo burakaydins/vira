@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 
-export const SCOPES = 'app_mentions:read,chat:write,im:history,im:write,reactions:write';
+export const SCOPES = 'app_mentions:read,channels:history,chat:write,groups:history,im:history,im:write,reactions:write';
 
 export async function GET() {
   const state = randomBytes(16).toString('hex');

@@ -10,6 +10,7 @@ export default function Privacy() {
       <ul>
         <li>Slack çalışma alanının kimliği ve adı, üye kimlikleri ve yetkileri.</li>
         <li>Vira’yı etiketlediğin ya da ona yazdığın mesajlar ve cevapları (konuşma geçmişi).</li>
+        <li>Vira bir konuda etiketlendiğinde o konudaki son mesajlar (cevabın parçası olarak).</li>
         <li>Vira’nın senin isteğinle okuduğu kod, issue, yorum ve çökme kayıtları (geçmişin parçası olarak).</li>
         <li>Slack, yapay zekâ, GitHub ve App Store Connect anahtarları; şifrelenmiş olarak.</li>
         <li>Tahmini harcama kayıtları.</li>

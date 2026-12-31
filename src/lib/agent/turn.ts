@@ -18,6 +18,8 @@ export type TurnDeps = {
   call: (req: ModelRequest) => Promise<Anthropic.Beta.BetaMessage>;
   tools: Tool[];
   propose: (tool: Tool, input: unknown) => Promise<void>;
+  /** Konuda başkalarının yazdıkları; veri sayılır. */
+  context?: string;
 };
 
 const wrap = (s: string) => `<dis_veri>\n${s.replaceAll('</dis_veri', '<\\/dis_veri')}\n</dis_veri>`;
@@ -69,6 +71,7 @@ export async function runTurn(ctx: Ctx, text: string, deps: TurnDeps): Promise<s
     role: 'user',
     content: [
       ...thread.notes.map((n) => ({ type: 'text' as const, text: `[Sistem notu]\n${wrap(n)}` })),
+      ...(deps.context ? [{ type: 'text' as const, text: `[Konudaki önceki mesajlar]\n${wrap(deps.context)}` }] : []),
       { type: 'text', text: `[${new Date().toISOString().slice(0, 10)}] ${text || 'Merhaba'}` },
     ],
   });

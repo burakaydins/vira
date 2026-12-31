@@ -32,6 +32,22 @@ type StoredMessage = MessagePayload & Partial<Answer>;
 
 const MAX_DELIVERY = 8;
 
+/** Konuda Vira'nın son cevabından beri konuşulanlar. Okunamazsa (izin yoksa) boş. */
+async function threadContext(api: SlackApi, p: MessagePayload): Promise<string> {
+  if (p.channel.startsWith('D') || !p.threadTs || p.threadTs === p.ts) return '';
+  try {
+    const all = (await api.replies(p.channel, p.threadTs)).filter((m) => Number(m.ts) < Number(p.ts));
+    const last = all.map((m) => !!m.bot_id).lastIndexOf(true);
+    return all
+      .slice(last + 1)
+      .slice(-30)
+      .map((m) => `<@${m.user ?? '?'}>: ${(m.text ?? '').slice(0, 2000)}`)
+      .join('\n');
+  } catch {
+    return '';
+  }
+}
+
 async function answer(job: Job, p: MessagePayload, deps: Deps): Promise<Answer> {
   const done = (reply: string): Answer => ({ reply, status: 'done' });
   if (job.attempts > 3) return { reply: FAILED, status: 'failed' };
@@ -52,6 +68,7 @@ async function answer(job: Job, p: MessagePayload, deps: Deps): Promise<Answer> 
     const ctx = { teamId: job.teamId, userId: p.user, threadKey: job.threadKey };
     return done(
       await runTurn(ctx, p.text, {
+        context: await threadContext(api, p),
         call: (req) => deps.call(job.teamId, req),
         tools: await toolsFor(ctx, deps.providers),
         propose: (tool, input) => propose(ctx, tool, input, api),

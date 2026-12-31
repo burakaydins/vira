@@ -6,6 +6,7 @@ export function fakeSlack() {
     post: vi.fn<SlackApi['post']>(async () => {}),
     react: vi.fn<SlackApi['react']>(async () => {}),
     unreact: vi.fn<SlackApi['unreact']>(async () => {}),
+    replies: vi.fn<SlackApi['replies']>(async () => []),
   };
   return { api, slack: () => api, texts: () => api.post.mock.calls.map((c) => c[2]) };
 }
