@@ -79,6 +79,14 @@ test('yöneticinin "yalnız okur" dediği araç onaysız çalışır ve asıl ad
   expect(sent.at(-1)!.params).toEqual({ name: 'kayit.ara', arguments: { q: 'x' } });
 });
 
+test('nesne olmayan araç şeması modeli kilitlemesin diye düzeltilir', async () => {
+  remote.push({ name: 'bozuk', description: '', inputSchema: { type: 'string' } });
+  await add();
+  const tools = await mcpProvider(ctx);
+  expect(toApiTool(tools.at(-1)!).input_schema).toEqual({ type: 'object' });
+  remote.pop();
+});
+
 test('yönetici olmayan sunucu ekleyemez', async () => {
   await expect(addMcpServer({ teamId: 'T1', userId: 'U9' }, { name: 'a', url: 'https://x.example.com', token: '' })).rejects.toThrow();
 });

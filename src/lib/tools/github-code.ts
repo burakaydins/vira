@@ -10,10 +10,10 @@ import { filePath, repoAccess } from './github-repo';
 const PROTECTED = [
   /(^|\/)\.(github|gitlab|circleci|buildkite|husky)(\/|$)/i,
   /(^|\/)(fastlane|ci_scripts|scripts)\//i,
-  /(^|\/)(Dockerfile[^/]*|docker-compose[^/]*|Makefile|Jenkinsfile|Rakefile|Gemfile(\.lock)?|Podfile|Package\.swift)$/i,
+  /(^|\/)(Dockerfile[^/]*|docker-compose[^/]*|Makefile|Jenkinsfile|Rakefile|Gemfile(\.lock)?|Podfile|Package(@swift-[\d.]+)?\.swift)$/i,
   /(^|\/)(package(-lock)?\.json|yarn\.lock|pnpm-lock\.yaml|build\.gradle(\.kts)?|settings\.gradle(\.kts)?)$/i,
   /(^|\/)(\.gitlab-ci\.yml|azure-pipelines\.yml|bitrise\.yml|codemagic\.yaml|\.gitmodules|\.gitattributes)$/i,
-  /\.(pbxproj|xcscheme|xcconfig|podspec|sh|rb)$/i,
+  /\.(pbxproj|xcscheme|xcconfig|xctestplan|podspec|sh|rb)$/i,
 ];
 
 function safePath(path: string): string {
@@ -231,7 +231,8 @@ export const codeTools: ToolProvider = async (ctx) => {
         const checks = await checkSummary(full, p.head.sha).catch(() => 'Derleme sonucu okunamadı.');
         return [
           `PR birleştirilecek (squash)\nDepo: ${full}\n#${p.number} ${p.title}\n${p.head.ref} → ${p.base.ref}`,
-          files.map((f) => `${f.status} ${f.filename} (+${f.additions} -${f.deletions})`).join('\n'),
+          files.map((f) => `${f.status} ${f.filename} (+${f.additions} -${f.deletions})`).join('\n') +
+            (p.changed_files > files.length ? `\n… ve ${p.changed_files - files.length} dosya daha (GitHub’dan bak)` : ''),
           checks,
         ].join('\n\n');
       },

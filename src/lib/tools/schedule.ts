@@ -51,8 +51,8 @@ export const scheduleProvider: ToolProvider = async () => [
   {
     name: 'schedule_cancel',
     description: 'Kişinin planlanmış görevini iptal eder (kimlik schedule_list’ten).',
-    // Yalnız kişinin kendi kaydını siler; dışarıya yazmaz.
-    kind: 'read',
+    kind: 'write',
+    preview: async ({ id }: { id: number }) => `Planlanmış görev iptal edilecek (${id})`,
     schema: z.object({ id: z.number().int() }),
     run: async ({ id }: { id: number }, c) => {
       if (!(await pendingReminders(c.teamId, c.userId)).some((r) => r.id === id)) throw new ToolError('Böyle bir görevin yok.');

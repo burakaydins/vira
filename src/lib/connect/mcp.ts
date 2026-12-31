@@ -34,7 +34,11 @@ export async function addMcpServer(admin: Admin, f: { name: string; url: string;
   const row = {
     host,
     secret: seal(JSON.stringify({ url: f.url.trim(), token: f.token.trim() }), aad(admin.teamId)),
-    tools: tools.map((t) => ({ ...t, readOnly: false })),
+    tools: tools.map((t) => ({
+      ...t,
+      inputSchema: t.inputSchema?.type === 'object' ? t.inputSchema : { type: 'object' },
+      readOnly: false,
+    })),
   };
   await db
     .insert(mcpServers)

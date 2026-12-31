@@ -99,6 +99,7 @@ test('kişi yalnız kendi görevlerini görür ve iptal eder; en çok 20', async
   expect(await other.find((t) => t.name === 'schedule_list')!.run({}, { ...ctx, userId: 'U2' })).toBe('Planlanmış görev yok.');
   const [row] = await db.select().from(jobs);
   const cancel = (await scheduleProvider(ctx)).find((t) => t.name === 'schedule_cancel')!;
+  expect(cancel.kind).toBe('write');
   await expect(cancel.run({ id: row.id }, { ...ctx, userId: 'U2' })).rejects.toThrow();
   await cancel.run({ id: row.id }, ctx);
   expect((await db.select().from(jobs))[0].status).toBe('done');

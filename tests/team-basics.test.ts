@@ -1,6 +1,6 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 import { db } from '../src/db/client';
-import { actions, connections, usage } from '../src/db/schema';
+import { actions, connections, threads, usage } from '../src/db/schema';
 import { activityView, exportData, installTeam, OtherWorkspaceError } from '../src/lib/teams';
 import { enqueue, claim } from '../src/lib/queue';
 import { handleJob } from '../src/worker/handle';
@@ -77,4 +77,20 @@ test('kullanım özeti ve dışa aktarma yalnız yöneticiye, sırsız', async (
   for (const secret of ['xoxb', 'sifreli-deger', 'botToken', 'anthropicKey', 'geminiKey']) expect(dump).not.toContain(secret);
   await expect(activityView({ teamId: 'T1', userId: 'U9' })).rejects.toThrow();
   await expect(exportData({ teamId: 'T1', userId: 'U9' })).rejects.toThrow();
+});
+
+test('dışa aktarma özel mesajları içermez', async () => {
+  await install();
+  await db.insert(threads).values([
+    { teamId: 'T1', threadKey: 'D9', messages: [{ content: 'ozel-mesaj' }] },
+    { teamId: 'T1', threadKey: 'C1:1.0', messages: [{ content: 'kanal-mesaji' }] },
+  ]);
+  await db.insert(actions).values({
+    id: 'a2', teamId: 'T1', threadKey: 'D9', requester: 'U2', tool: 'reading_save', input: { url: 'https://ozel-adres' }, preview: 'ozel-onizleme',
+    status: 'done', result: 'ozel-sonuc', expiresAt: new Date(),
+  });
+  const dump = JSON.stringify(await exportData(boss));
+  expect(dump).toContain('kanal-mesaji');
+  expect(dump).toContain('reading_save');
+  for (const secret of ['ozel-mesaj', 'ozel-adres', 'ozel-onizleme', 'ozel-sonuc']) expect(dump).not.toContain(secret);
 });

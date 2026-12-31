@@ -97,6 +97,8 @@ test.each([
   ['vira/x', 'App.xcodeproj/project.pbxproj'],
   ['vira/x', 'package.json'],
   ['vira/x', 'Package.swift'],
+  ['vira/x', 'Package@swift-6.0.swift'],
+  ['vira/x', 'App/Tests.xctestplan'],
   ['vira/x', '../kacak'],
   ['vira/../main', 'Sources/A.swift'],
 ])('dal %s, yol %s yazılamaz', async (branch, path) => {
@@ -143,4 +145,12 @@ test('PR açılınca derleme sonucu izlenir ve konuya yazılır', async () => {
   expect(s.api.post.mock.calls[0].slice(0, 2)).toEqual(['C1', '100.0']);
   expect(s.texts()[0]).toContain('build');
   expect((await db.select().from(jobs))[0].status).toBe('done');
+});
+
+test('100’den fazla dosyalı PR’da listenin eksik olduğu kartta yazar', async () => {
+  await link();
+  answers['GET /repos/ekip/app/pulls/4'] = { number: 4, title: 'Büyük', state: 'open', changed_files: 250, head: { sha: 'h4', ref: 'x' }, base: { ref: 'main' } };
+  answers['GET /repos/ekip/app/pulls/4/files'] = [{ filename: 'a', status: 'modified', additions: 1, deletions: 0 }];
+  const t = await tool('github_merge_pr');
+  expect(await t.preview!(t.schema.parse({ repo: 'ekip/app', number: 4 }), ctx)).toContain('249 dosya daha');
 });

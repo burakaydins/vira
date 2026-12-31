@@ -252,7 +252,7 @@ export async function activityView(admin: Admin) {
   };
 }
 
-/** Ekibin verisinin dökümü. Anahtarlar hiçbir biçimde girmez. */
+/** Ekibin verisinin dökümü. Anahtarlar ve kişilerin özel mesajları (D… konuları) girmez. */
 export async function exportData(admin: Admin) {
   await requireAdmin(admin);
   const id = admin.teamId;
@@ -263,8 +263,11 @@ export async function exportData(admin: Admin) {
   return {
     team,
     members: await db.select().from(members).where(eq(members.teamId, id)),
-    conversations: await db.select({ threadKey: threads.threadKey, messages: threads.messages, notes: threads.notes }).from(threads).where(eq(threads.teamId, id)),
-    actions: await db.select().from(actions).where(eq(actions.teamId, id)),
+    conversations: (await db.select({ threadKey: threads.threadKey, messages: threads.messages, notes: threads.notes }).from(threads).where(eq(threads.teamId, id)))
+      .filter((t) => !t.threadKey.startsWith('D')),
+    actions: (await db.select().from(actions).where(eq(actions.teamId, id))).map((a) =>
+      a.threadKey.startsWith('D') ? { ...a, input: null, preview: null, result: null } : a,
+    ),
     usage: await db.select().from(usage).where(eq(usage.teamId, id)),
     connections: await db.select({ kind: connections.kind, config: connections.config }).from(connections).where(eq(connections.teamId, id)),
     mcpServers: await db.select({ name: mcpServers.name, host: mcpServers.host, tools: mcpServers.tools }).from(mcpServers).where(eq(mcpServers.teamId, id)),
