@@ -27,6 +27,9 @@ Gemini) getirir. Bir kurulum tek bir Slack çalışma alanına hizmet eder. Lisa
 Ayar sayfasına yeniden girmek için Vira'ya özelden `ayarlar` yaz.
 
 ### GitHub (isteğe bağlı)
+En kolayı: ayar sayfasında **GitHub’ı bağla** → uygulama tek düğmeyle oluşur, anahtar kopyalanmaz
+(kişisel hesap için). Elle kurmak istersen:
+
 GitHub → Settings → Developer settings → **New GitHub App**:
 - Callback URL: `https://ADRESIN/github/callback`
 - **Request user authorization (OAuth) during installation** işaretli

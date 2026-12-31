@@ -11,7 +11,7 @@ import { handleJob } from '../src/worker/handle';
 import { resetDb, seedTeam } from './db';
 
 Object.assign(process.env, {
-  SLACK_SIGNING_SECRET: 'sir', GITHUB_APP_ID: '1',
+  SLACK_SIGNING_SECRET: 'sir', GITHUB_APP_ID: '1', GITHUB_APP_SLUG: 'vira', GITHUB_CLIENT_ID: 'c', GITHUB_CLIENT_SECRET: 's',
   GITHUB_APP_PRIVATE_KEY: generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({ type: 'pkcs1', format: 'pem' }) as string,
 });
 beforeEach(resetDb);

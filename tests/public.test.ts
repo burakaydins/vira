@@ -84,6 +84,7 @@ test('yeniden kurulum silinen ekibi baştan açar', async () => {
 test('giriş durum çerezleri https adresinde Secure olur', async () => {
   const { GET: slackInstall } = await import('../src/app/slack/install/route');
   const { GET: githubConnect } = await import('../src/app/github/connect/route');
+  Object.assign(process.env, { GITHUB_APP_ID: '1', GITHUB_APP_SLUG: 'vira', GITHUB_CLIENT_ID: 'c', GITHUB_CLIENT_SECRET: 's', GITHUB_APP_PRIVATE_KEY: 'k' });
   for (const route of [slackInstall, githubConnect])
     expect((await route()).headers.get('set-cookie')).toContain('; Secure');
 });

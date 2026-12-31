@@ -118,3 +118,13 @@ export const connections = pgTable(
   },
   (t) => [primaryKey({ columns: [t.teamId, t.kind] })],
 );
+
+/** Bu kurulumun GitHub uygulaması (tek satır). Gizli alanlar şifreli. */
+export const githubAppConfig = pgTable('github_app', {
+  id: integer('id').primaryKey().default(1),
+  appId: text('app_id').notNull(),
+  slug: text('slug').notNull(),
+  clientId: text('client_id').notNull(),
+  clientSecret: text('client_secret').notNull(),
+  privateKey: text('private_key').notNull(),
+});

@@ -182,6 +182,7 @@ test.each([
   ['kurum, düz üye', { login: 'org', type: 'Organization' }, 'member', false],
   ['kurum, yönetici', { login: 'org', type: 'Organization' }, 'admin', true],
 ])('GitHub kurulumu (%s) yalnız sahibi ya da kurum yöneticisince bağlanır', async (_n, account, role, ok) => {
+  Object.assign(process.env, { GITHUB_APP_ID: '1', GITHUB_APP_SLUG: 'vira', GITHUB_CLIENT_ID: 'c', GITHUB_CLIENT_SECRET: 's', GITHUB_APP_PRIVATE_KEY: 'k' });
   await installTeam({ teamId: 'T1', name: 'E', botToken: 'x', installer: 'U1' });
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
     if (url.includes('access_token')) return Response.json({ access_token: 'g' });

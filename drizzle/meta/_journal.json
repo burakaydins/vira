@@ -22,6 +22,13 @@
       "when": 1798709300928,
       "tag": "0002_melted_polaris",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798713085296,
+      "tag": "0003_superb_whizzer",
+      "breakpoints": true
     }
   ]
 }

@@ -5,6 +5,7 @@ import { db } from '../../db/client';
 import { connections } from '../../db/schema';
 import { ToolError } from '../agent/tool';
 import { seal } from '../crypto';
+import { githubApp } from './github-app';
 import { SettingsError, isAdmin, type Admin } from '../teams';
 
 const API = 'https://api.github.com';
@@ -28,14 +29,15 @@ async function send(url: string, token: string, body?: unknown): Promise<any> {
 }
 
 async function appToken(installationId: number): Promise<string> {
-  const pem = (process.env.GITHUB_APP_PRIVATE_KEY ?? '').replaceAll('\\n', '\n');
+  const app = await githubApp();
+  if (!app) throw new ToolError('GitHub uygulaması kurulu değil.');
   const now = Math.floor(Date.now() / 1000);
   const jwt = await new SignJWT({})
     .setProtectedHeader({ alg: 'RS256' })
-    .setIssuer(process.env.GITHUB_APP_ID!)
+    .setIssuer(app.id)
     .setIssuedAt(now - 60)
     .setExpirationTime(now + 540)
-    .sign(createPrivateKey(pem));
+    .sign(createPrivateKey(app.privateKey));
   return (await send(`${API}/app/installations/${installationId}/access_tokens`, jwt, {})).token;
 }
 
@@ -66,12 +68,14 @@ async function owns(userToken: string, account: { login: string; type: string })
 /** Kurulum dönüşü: kimliğin gerçekten bu kullanıcıya ait olduğunu GitHub'a sorar. */
 export async function connectGithub(admin: Admin, code: string, installationId: number): Promise<boolean> {
   if (!(await isAdmin(admin.teamId, admin.userId))) throw new SettingsError('yetki');
+  const app = await githubApp();
+  if (!app) return false;
   const res = await fetch('https://github.com/login/oauth/access_token', {
     method: 'POST',
     headers: { accept: 'application/json' },
     body: new URLSearchParams({
-      client_id: process.env.GITHUB_CLIENT_ID!,
-      client_secret: process.env.GITHUB_CLIENT_SECRET!,
+      client_id: app.clientId,
+      client_secret: app.clientSecret,
       code,
     }),
     signal: AbortSignal.timeout(20_000),
