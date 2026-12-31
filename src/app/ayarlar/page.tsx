@@ -1,6 +1,6 @@
 import { settingsView } from '../../lib/teams';
 import { currentAdmin } from '../../lib/web';
-import { remove, save, saveMember } from './actions';
+import { connectAppStore, remove, save, saveMember } from './actions';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,6 +10,7 @@ const ERRORS: Record<string, string> = {
   uye: 'Slack üye kimliği U ya da W ile başlar (profil → ⋮ → “Üye kimliğini kopyala”).',
   sonadmin: 'En az bir yönetici kalmalı.',
   yetki: 'Bunu yalnız yöneticiler yapabilir.',
+  appstore: 'App Store Connect anahtarı çalışmadı; kaydedilmedi.',
   github: 'GitHub bağlanamadı. Ayarlar sayfasından tekrar dene.',
 };
 
@@ -28,6 +29,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   if (!admin) return <p className="note">Oturum yok. Vira’ya özelden “ayarlar” yazıp giriş bağlantısı al.</p>;
   const view = await settingsView(admin);
   const { ok, hata } = await searchParams;
+  const appstore = view.connections.find((c) => c.kind === 'appstore');
   const github = view.connections.find((c) => c.kind === 'github');
 
   return (
@@ -65,6 +67,26 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <p className="muted">Bağlı değil.</p>
         )}
         <p><a href="/github/connect">{github ? 'Depo seçimini değiştir' : 'GitHub’ı bağla'}</a></p>
+      </section>
+
+      <section>
+        <h2>App Store Connect</h2>
+        {appstore && (
+          <form action={remove} className="row">
+            <span>Bağlı: anahtar {String(appstore.config.keyId)}</span>
+            <input type="hidden" name="kind" value="appstore" />
+            <button>Bağlantıyı kaldır</button>
+          </form>
+        )}
+        <form action={connectAppStore}>
+          <label>Issuer ID<input name="issuerId" required autoComplete="off" /></label>
+          <label>Key ID<input name="keyId" required autoComplete="off" /></label>
+          <label>
+            Anahtar dosyasının (.p8) içeriği
+            <textarea name="p8" rows={5} required autoComplete="off" spellCheck={false} />
+          </label>
+          <button>{appstore ? 'Anahtarı değiştir' : 'Bağla'}</button>
+        </form>
       </section>
 
       <section>

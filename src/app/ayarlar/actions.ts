@@ -2,6 +2,7 @@
 
 import { redirect } from 'next/navigation';
 import { SettingsError, disconnect, saveSettings, setMember, type Admin } from '../../lib/teams';
+import { saveAppStore } from '../../lib/connect/appstore';
 import { currentAdmin } from '../../lib/web';
 
 async function run(work: (admin: Admin) => Promise<void>) {
@@ -47,4 +48,11 @@ export async function saveMember(form: FormData) {
 export async function remove(form: FormData) {
   const kind = form.get('kind') === 'appstore' ? 'appstore' : 'github';
   await run((admin) => disconnect(admin, kind));
+}
+
+export async function connectAppStore(form: FormData) {
+  const text = (k: string) => String(form.get(k) ?? '').trim();
+  await run((admin) =>
+    saveAppStore(admin, { issuerId: text('issuerId'), keyId: text('keyId'), p8: text('p8') }),
+  );
 }
