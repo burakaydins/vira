@@ -1,0 +1,9 @@
+node_modules
+.next
+.env
+.env.*
+.git
+.superpowers
+.claude
+*.p8
+*.pem

@@ -1,0 +1,65 @@
+# Vira
+
+iOS ekipleri için Slack asistanı. Sohbet eder, GitHub ve App Store Connect'i kullanır; dışarıya
+yazan her işi Onayla / Vazgeç düğmesiyle sorar.
+
+![Vira](assets/vira.png)
+
+## Gerekenler
+- Docker
+- Herkese açık bir HTTPS adresi (denemede tünel, ör. `cloudflared tunnel --url http://localhost:3000`)
+- Slack çalışma alanı ve Claude API anahtarı
+- İstersen: GitHub App ve App Store Connect API anahtarı (Apple Developer üyeliği gerekir)
+
+## Kurulum
+1. `.env.example` dosyasını `.env` yap. `ENCRYPTION_KEY` için `openssl rand -base64 32`,
+   `PUBLIC_URL` için HTTPS adresin (sonunda `/` olmadan).
+2. https://api.slack.com/apps → **Create New App → From a manifest**: `src/lib/slack/manifest.json`
+   içeriğini yapıştır, `ADRESIN` yerine adresini yaz. İkon olarak `assets/vira.png` yükle.
+3. **Basic Information** sayfasındaki Client ID, Client Secret ve Signing Secret'ı `.env`'e koy.
+4. `docker compose up -d --build`
+5. `https://ADRESIN/slack/install` adresinden Vira'yı ekle. İlk kuran yönetici olur ve ayar sayfası açılır.
+6. Ayar sayfasında Claude API anahtarını gir. Sonra Slack'ten `@Vira merhaba` yaz.
+
+Ayar sayfasına yeniden girmek için Vira'ya özelden `ayarlar` yaz.
+
+### GitHub (isteğe bağlı)
+GitHub → Settings → Developer settings → **New GitHub App**:
+- Callback URL: `https://ADRESIN/github/callback`
+- **Request user authorization (OAuth) during installation** işaretli
+- Webhook kapalı
+- Repository permissions: Contents *Read-only*, Issues *Read and write*, Metadata *Read-only*
+
+App ID, slug (adres çubuğundaki ad), Client ID, Client Secret ve private key'i `.env`'e koy,
+`docker compose up -d` ile yeniden başlat, ayar sayfasından **GitHub'ı bağla**.
+
+### App Store Connect (isteğe bağlı)
+App Store Connect → Users and Access → Integrations'tan bir API anahtarı oluştur; Issuer ID,
+Key ID ve `.p8` içeriğini ayar sayfasına gir. Yorum cevaplayabilecek üyeleri aynı sayfada seç.
+
+## Bilmen gerekenler
+- **Maliyet:** her mesaj ekibin Claude hesabından harcanır. Sayfadaki tutar, girdiğin fiyatlarla
+  yapılan bir tahmindir; asıl fatura Claude Console'dadır. Sınır her çağrıdan önce denetlenir,
+  son çağrı sınırı biraz aşabilir.
+- **Veri:** mesajlar, okunan kod, yorumlar ve çökme kayıtları Anthropic'e gönderilir. Varsayılan
+  model 30 günlük veri saklama ister. Konuşma geçmişi veritabanında tutulur.
+- Kanalda yalnız etiketlenince okur; konunun etiketlenmeyen mesajlarını görmez.
+- `ENCRYPTION_KEY` kaybolursa kayıtlı anahtarlar açılamaz.
+
+## Geliştirme
+```bash
+docker compose up -d postgres
+```
+```bash
+npm install && npm run db:migrate
+```
+```bash
+npm run dev
+```
+```bash
+npm run worker
+```
+```bash
+npm test && npm run typecheck
+```
+Testler `vira_test` veritabanını silip kurar.

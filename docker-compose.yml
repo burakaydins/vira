@@ -9,5 +9,30 @@ services:
       - "127.0.0.1:5433:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "vira"]
+      interval: 2s
+      retries: 30
+  web:
+    build: .
+    command: sh -c "npm run db:migrate && npm start"
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://vira:vira@postgres:5432/vira
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+  worker:
+    build: .
+    command: npm run worker
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://vira:vira@postgres:5432/vira
+    depends_on:
+      - web
+    restart: unless-stopped
 volumes:
   pgdata:

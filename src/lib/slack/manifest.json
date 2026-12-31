@@ -1,0 +1,18 @@
+{
+  "display_information": { "name": "Vira", "description": "iOS ekibinin asistanı", "background_color": "#0E4C7A" },
+  "features": {
+    "bot_user": { "display_name": "Vira", "always_online": true },
+    "app_home": { "messages_tab_enabled": true, "messages_tab_read_only_enabled": false }
+  },
+  "oauth_config": {
+    "redirect_urls": ["https://ADRESIN/slack/callback"],
+    "scopes": { "bot": ["app_mentions:read", "chat:write", "im:history", "im:write", "reactions:write"] }
+  },
+  "settings": {
+    "event_subscriptions": {
+      "request_url": "https://ADRESIN/api/slack/events",
+      "bot_events": ["app_mention", "message.im"]
+    },
+    "interactivity": { "is_enabled": true, "request_url": "https://ADRESIN/api/slack/interactions" }
+  }
+}
