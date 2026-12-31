@@ -22,6 +22,7 @@ button {
 }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .row { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; align-items: center; justify-content: space-between; padding: .5rem 0; }
+form + form, details { margin-top: .5rem; }
 .muted { opacity: .7; font-size: .9rem; }
 .note { border: 1px solid var(--line); border-radius: 8px; padding: .75rem 1rem; }
 a { color: color-mix(in srgb, var(--accent) 60%, currentColor); }

@@ -1,12 +1,58 @@
 # Vira
 
 iOS ekipleri için Slack asistanı. Sohbet eder, GitHub ve App Store Connect'i kullanır; dışarıya
-yazan her işi Onayla / Vazgeç düğmesiyle sorar.
+yazan her işi **Onayla / Vazgeç** düğmesiyle sorar.
 
 Kendi sunucunda çalışır: her ekip kendi Slack uygulamasını ve yapay zekâ anahtarını (Claude ya da
 Gemini) getirir. Bir kurulum tek bir Slack çalışma alanına hizmet eder. Lisans: [MIT](LICENSE).
 
-![Vira](assets/vira.png)
+<img src="assets/vira.png" alt="Vira" width="160">
+
+## Neler yapar
+- Slack'te kanalda etiketlenince ya da özelden sohbet eder, konunun geçmişini hatırlar.
+- GitHub'da kod ve issue okur; onayla issue açar, `vira/…` dalına commit atar, PR açar ve birleştirir.
+- App Store Connect'te sürüm, TestFlight, yorum ve çökme bilgilerini okur.
+- Jira, Trello, GitLab ve MCP sunucularına (Linear, Notion, Sentry …) bağlanır.
+- "Yarın 9'da hatırlat", "her sabah açık işleri özetle" gibi zamanlı görevler çalıştırır.
+
+Örnek (temsili):
+
+> **Sen:** @Vira giriş ekranındaki çökme için issue aç<br>
+> **Vira:** *Onayın gerekiyor* — depo, başlık ve metin kartta gösterilir · **[Onayla] [Vazgeç]**<br>
+> **Vira:** Issue açıldı: …
+
+| Ayarlar | Bağlantılar |
+| --- | --- |
+| ![Yapay zekâ ayarları](docs/img/ayarlar.png) | ![GitLab ve MCP bağlantıları](docs/img/baglantilar.png) |
+
+Görüntüler uydurma örnek verilerle alınmıştır.
+
+## Nasıl çalışır
+```mermaid
+flowchart LR
+  S[Slack] -->|imzalı olay| W[web · Next.js]
+  W -->|iş kuyruğu| P[(PostgreSQL)]
+  P --> K[worker]
+  K <--> M[Claude / Gemini]
+  K -->|okuma| D[GitHub · App Store · Jira · Trello · GitLab · MCP]
+  K -->|yazma isteği| O{Onay kartı}
+  O -->|Onayla| P
+```
+
+TypeScript, Next.js, PostgreSQL (drizzle), Docker Compose. Testler: Vitest.
+
+## Güvenlik kararları
+- **Onaysız yazma yok.** Kartı yalnız isteyen kişi onaylayabilir, kart 24 saat geçerlidir ve iş en çok bir kez çalışır. Sonucu belirsiz kalan iş yeniden denenmez.
+- **Sırlar şifreli.** Anahtar ve token'lar AES-256-GCM ile, ait oldukları satıra bağlı olarak saklanır.
+- **Dış veri talimat sayılmaz.** Kod, yorum ve issue metinleri modele veri olarak işaretlenir. Bu tek başına garanti değildir; asıl koruma onay kartıdır.
+- **Kullanıcının verdiği adresler** yalnız HTTPS ve genel IP'ye gider (SSRF koruması), yönlendirme izlenmez.
+- **Slack istekleri** imza ve zaman damgasıyla doğrulanır.
+- **Her sorgu ekibe göre filtrelenir.** Kişisel okuma listeleri yalnız sahibine ve özel mesajda açılır.
+
+## Ne denendi
+| Gerçek hesapla denendi | Yalnız otomatik testle (sahte yanıtlar) |
+| --- | --- |
+| Slack sohbeti (Gemini), GitHub okuma, issue, commit, PR, birleştirme, hatırlatma | Claude, App Store Connect, Jira, Trello, GitLab, Raindrop, Feedbin, tek tıkla bağlanma, MCP izin akışı |
 
 ## Gerekenler
 - Docker
@@ -59,24 +105,6 @@ Key ID ve `.p8` içeriğini ayar sayfasına gir. Yorum cevaplayabilecek üyeleri
 
 Sürekli açık bir sunucuya kurmak için: [docs/YAYIN.md](docs/YAYIN.md).
 
-## Geliştirme
-```bash
-docker compose up -d postgres
-```
-```bash
-npm install && npm run db:migrate
-```
-```bash
-npm run dev
-```
-```bash
-npm run worker
-```
-```bash
-npm test && npm run typecheck
-```
-Testler `vira_test` veritabanını silip kurar.
-
 ## Tek tıkla bağlanma
 
 Ayar sayfasındaki düğmeye basılır, hizmetin sayfasında izin verilir; anahtar kopyalanmaz.
@@ -96,8 +124,6 @@ Bağlandıktan sonra ayar sayfasında hangi pano ya da projelerin açılacağın
 
 Feedbin ve App Store Connect tek tıkla bağlanmayı desteklemez; bilgileri elle girilir.
 
-Bu akışlar sahte yanıtlarla test edildi; gerçek hesaplarla henüz uçtan uca denenmedi.
-
 ## Kod yazdırma
 
 Vira yalnız `vira/…` dallarına yazar, kod çalıştırmaz, CI ve derleme dosyalarına dokunmaz; her commit, PR ve birleştirme onayla olur.
@@ -107,10 +133,28 @@ Vira yalnız `vira/…` dallarına yazar, kod çalıştırmaz, CI ve derleme dos
 
 ## Diğer özellikler
 
-- **Jira, Trello, GitLab.com:** ayar sayfasından anahtar ve izin verilen proje/pano adlarıyla bağlanır.
-- **MCP:** https adresli sunucular eklenir; araçları, yönetici "yalnız okur" demedikçe onay ister.
+- **MCP:** https adresli sunucular eklenir; araçları, yönetici "yalnız okur" demedikçe onay ister. Aynı kural Linear, Notion ve Sentry için de geçerlidir.
 - **Web araması:** ekibin yapay zekâ anahtarıyla yapılır.
 - **Zamanlı görevler:** "yarın 9'da hatırlat", "her sabah açık işleri özetle". Saat dilimi `TIMEZONE_OFFSET` (varsayılan `+03:00`).
 - **Okuma listeleri:** özelden `okuma bağla` (Feedbin, Raindrop); silmek için `okuma kaldır`.
 - İsteğe bağlı `SLACK_TEAM_ID`: yalnız o Slack alanı kurulabilir.
 - Slack uygulamasında `channels:history` ve `groups:history` izinleri konudaki önceki mesajları okumak içindir; eski kurulumda uygulamayı yeniden kurman gerekir.
+
+## Geliştirme
+```bash
+docker compose up -d postgres
+```
+```bash
+npm install && npm run db:migrate
+```
+```bash
+npm run dev
+```
+```bash
+npm run worker
+```
+```bash
+npm test && npm run typecheck
+```
+Testler `vira_test` veritabanını silip kurar.
+

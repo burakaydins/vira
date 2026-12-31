@@ -46,7 +46,7 @@ function OneClick({ kind, name, connection }: { kind: 'trello' | 'gitlab' | 'jir
           <input type="hidden" name="provider" value={kind} />
           <p>{ids.length ? 'Vira yalnız işaretlilere dokunur.' : <b>Son adım: hangilerini açacağını seç ve kaydet.</b>}</p>
           {available.map((r) => (
-            <label key={r.id} className="row">
+            <label key={r.id} className="check">
               <input type="checkbox" name="id" value={r.id} defaultChecked={!ids.length || ids.includes(r.id)} />
               {r.name}
             </label>
@@ -237,7 +237,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               <p><b>{server.name}</b> ({server.host})</p>
               <input type="hidden" name="id" value={server.id} />
               {server.tools.map((t) => (
-                <label key={t.name} className="row">
+                <label key={t.name} className="check">
                   <input type="checkbox" name="readOnly" value={t.name} defaultChecked={t.readOnly} />
                   {t.name}: yalnız okur, onaysız çalışsın
                 </label>
