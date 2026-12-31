@@ -86,7 +86,7 @@ export async function geminiMessage(
   }
   if (!res.ok) {
     const error = ((await res.json().catch(() => ({}))) as any).error;
-    if (res.status === 429) throw new RateError();
+    if (res.status === 429 || res.status === 503) throw new RateError();
     if (res.status === 401 || res.status === 403 || error?.details?.some((d: any) => d.reason === 'API_KEY_INVALID'))
       throw new BadKeyError();
     if (res.status === 400) throw new GeminiRejected();

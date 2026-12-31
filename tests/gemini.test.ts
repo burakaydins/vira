@@ -107,3 +107,9 @@ test('sağlayıcı değişince o sağlayıcının model ve fiyatları gelir, kon
   expect(t.geminiKey).not.toContain('g-yeni');
   expect((await db.select().from(threads))[0].fingerprint).toBe('');
 });
+
+test('servis yoğunsa (503) sınır hatası gibi anlaşılır mesaj için ayrılır', async () => {
+  const busy = error(503);
+  await expect(geminiMessage('k', 'm', req, busy as never, noWait)).rejects.toBeInstanceOf(RateError);
+  expect(busy).toHaveBeenCalledTimes(3);
+});

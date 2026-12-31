@@ -23,7 +23,7 @@ function explain(e: unknown): string {
   if (e instanceof BadKeyError) return 'Anahtar geçersiz. Yöneticinin ayarlardan yenilemesi gerekiyor.';
   if (e instanceof BudgetError) return 'Bu ayın harcama sınırı doldu. Yönetici ayarlardan yükseltebilir.';
   if (e instanceof RateError)
-    return 'Yapay zekâ servisinin kullanım sınırına takıldım. Biraz sonra tekrar dene.';
+    return 'Yapay zekâ servisi şu an yoğun ya da kullanım sınırı doldu. Biraz sonra tekrar dene.';
   return FAILED;
 }
 
