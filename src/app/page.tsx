@@ -12,6 +12,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
       )}
       <p>iOS ekipleri için Slack asistanı. Sohbet eder, GitHub ve App Store Connect’i kullanır; dışarıya yazan her işi önce sorar.</p>
       <p><a href="/slack/install">Slack’e ekle</a></p>
+      <p className="muted">Bu kurulum tek bir Slack alanına hizmet eder.</p>
       <p><a href="/gizlilik">Gizlilik</a></p>
     </>
   );

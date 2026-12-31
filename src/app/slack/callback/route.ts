@@ -1,4 +1,4 @@
-import { installTeam, isAdmin, startSession } from '../../../lib/teams';
+import { OtherWorkspaceError, installTeam, isAdmin, startSession } from '../../../lib/teams';
 
 export async function GET(req: Request) {
   const q = new URL(req.url).searchParams;
@@ -19,7 +19,12 @@ export async function GET(req: Request) {
   if (!data.ok) return fail();
 
   const a = { teamId: data.team.id as string, userId: data.authed_user.id as string };
-  await installTeam({ teamId: a.teamId, name: data.team.name, botToken: data.access_token, installer: a.userId });
+  try {
+    await installTeam({ teamId: a.teamId, name: data.team.name, botToken: data.access_token, installer: a.userId });
+  } catch (e) {
+    if (!(e instanceof OtherWorkspaceError)) throw e;
+    return new Response('Bu Vira kurulumu başka bir Slack alanına bağlı. Kendi sunucuna ayrıca kur.', { status: 403 });
+  }
 
   const headers = new Headers({ location: `${process.env.PUBLIC_URL}/ayarlar` });
   if (await isAdmin(a.teamId, a.userId)) {

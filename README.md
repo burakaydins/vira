@@ -3,6 +3,9 @@
 iOS ekipleri için Slack asistanı. Sohbet eder, GitHub ve App Store Connect'i kullanır; dışarıya
 yazan her işi Onayla / Vazgeç düğmesiyle sorar.
 
+Kendi sunucunda çalışır: her ekip kendi Slack uygulamasını ve yapay zekâ anahtarını (Claude ya da
+Gemini) getirir. Bir kurulum tek bir Slack çalışma alanına hizmet eder. Lisans: [MIT](LICENSE).
+
 ![Vira](assets/vira.png)
 
 ## Gerekenler
@@ -51,7 +54,7 @@ Key ID ve `.p8` içeriğini ayar sayfasına gir. Yorum cevaplayabilecek üyeleri
 - Kanalda yalnız etiketlenince okur; konunun etiketlenmeyen mesajlarını görmez.
 - `ENCRYPTION_KEY` kaybolursa kayıtlı anahtarlar açılamaz.
 
-Sunucuya kurmak ve başka ekiplere açmak için: [docs/YAYIN.md](docs/YAYIN.md).
+Sürekli açık bir sunucuya kurmak için: [docs/YAYIN.md](docs/YAYIN.md).
 
 ## Geliştirme
 ```bash

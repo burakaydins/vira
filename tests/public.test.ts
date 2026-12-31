@@ -4,8 +4,8 @@ import { beforeEach, expect, test } from 'vitest';
 import { POST as events } from '../src/app/api/slack/events/route';
 import { db } from '../src/db/client';
 import { actions, connections, jobs, members, sessions, teams, threads, usage } from '../src/db/schema';
-import { cleanup, claim, enqueue } from '../src/lib/queue';
-import { createLoginLink, deleteTeam, installTeam } from '../src/lib/teams';
+import { cleanup, enqueue } from '../src/lib/queue';
+import { OtherWorkspaceError, createLoginLink, deleteTeam, installTeam } from '../src/lib/teams';
 import { resetDb, seedTeam } from './db';
 
 process.env.SLACK_SIGNING_SECRET = 'sir';
@@ -63,12 +63,14 @@ test('eski bitmiş işler, süresi dolan oturumlar ve eski onaylar temizlenir', 
   expect(await db.select().from(actions)).toHaveLength(0);
 });
 
-test('bir ekip tüm işçileri dolduramaz', async () => {
-  for (const [team, n] of [['T1', 4], ['T2', 1]] as const)
-    for (let i = 0; i < n; i++)
-      await enqueue({ teamId: team, threadKey: `C${i}`, dedupeKey: `${team}-${i}`, kind: 'message', payload: {} });
-  const got = [await claim(), await claim(), await claim(), await claim()].map((j) => j?.teamId);
-  expect(got).toEqual(['T1', 'T1', 'T2', undefined]);
+test('bir kurulum tek Slack alanına hizmet eder', async () => {
+  Object.assign(process.env, { DEFAULT_MODEL: 'm', DEFAULT_INPUT_USD_PER_MTOK: '1', DEFAULT_OUTPUT_USD_PER_MTOK: '1', DEFAULT_CACHE_READ_USD_PER_MTOK: '1' });
+  const team = (teamId: string) => installTeam({ teamId, name: teamId, botToken: 'x', installer: 'U1' });
+  await team('T1');
+  await expect(team('T2')).rejects.toBeInstanceOf(OtherWorkspaceError);
+  await team('T1');
+  expect((await db.select().from(teams)).map((t) => t.id)).toEqual(['T1']);
+  expect(await db.select().from(members)).toHaveLength(1);
 });
 
 test('yeniden kurulum silinen ekibi baştan açar', async () => {

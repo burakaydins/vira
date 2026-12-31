@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import Anthropic from '@anthropic-ai/sdk';
-import { and, eq, gt, sql } from 'drizzle-orm';
+import { and, eq, gt, ne, sql } from 'drizzle-orm';
 import { db } from '../db/client';
 import { actions, connections, jobs, members, sessions, teams, threads, usage } from '../db/schema';
 import { GEMINI_API } from './ai/gemini';
@@ -42,9 +42,16 @@ async function requireAdmin(a: Admin) {
   if (!(await isAdmin(a.teamId, a.userId))) throw new SettingsError('yetki');
 }
 
+/** Bu kurulum başka bir Slack alanına bağlı. */
+export class OtherWorkspaceError extends Error {}
+
 export async function installTeam(t: { teamId: string; name: string; botToken: string; installer: string }) {
   const botToken = seal(t.botToken, `team:${t.teamId}:bot`);
   await db.transaction(async (tx) => {
+    // İki alan aynı anda kurulamasın.
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('vira.install'))`);
+    const [other] = await tx.select({ id: teams.id }).from(teams).where(ne(teams.id, t.teamId)).limit(1);
+    if (other) throw new OtherWorkspaceError();
     await tx
       .insert(teams)
       .values({

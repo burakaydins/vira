@@ -1,7 +1,7 @@
 import { generateKeyPairSync } from 'node:crypto';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { db } from '../src/db/client';
-import { connections } from '../src/db/schema';
+import { connections, members } from '../src/db/schema';
 import { ToolError } from '../src/lib/agent/tool';
 import { connectGithub } from '../src/lib/connect/github';
 import { installTeam } from '../src/lib/teams';
@@ -103,7 +103,7 @@ test('kurulum yalnız kullanıcının erişebildiği ve başkasına bağlı olma
   expect(await db.select().from(connections)).toHaveLength(0);
   expect(await connectGithub(boss, 'code', 5)).toBe(true);
   await seedTeam({ id: 'T2' });
-  await installTeam({ teamId: 'T2', name: 'F', botToken: 'x', installer: 'U2' });
+  await db.insert(members).values({ teamId: 'T2', slackUserId: 'U2', isAdmin: true });
   expect(await connectGithub({ teamId: 'T2', userId: 'U2' }, 'code', 5)).toBe(false);
   await expect(connectGithub({ teamId: 'T1', userId: 'U9' }, 'code', 5)).rejects.toThrow();
 });

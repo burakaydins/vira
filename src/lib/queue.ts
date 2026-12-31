@@ -12,9 +12,6 @@ export type NewJob = {
 export type Job = NewJob & { id: number; attempts: number };
 
 export const LEASE = sql`now() + interval '5 minutes'`;
-/** Aynı anda bir ekip için yürüyen en çok iş: biri herkesi bekletmesin. */
-const PER_TEAM = 2;
-
 /** Gerekmeyen kayıtları siler. */
 export async function cleanup(): Promise<void> {
   const old = sql`now() - interval '30 days'`;
@@ -42,9 +39,6 @@ export async function claim(): Promise<Job | null> {
             SELECT 1 FROM jobs e
             WHERE e.team_id = j.team_id AND e.thread_key = j.thread_key
               AND e.id < j.id AND e.status IN ('queued', 'running'))
-          AND (SELECT count(*) FROM jobs r
-               WHERE r.team_id = j.team_id AND r.id <> j.id
-                 AND r.status = 'running' AND r.lease_until >= now()) < ${PER_TEAM}
         ORDER BY j.id LIMIT 1)
       RETURNING id, team_id AS "teamId", thread_key AS "threadKey", dedupe_key AS "dedupeKey",
         kind, payload, attempts`);
