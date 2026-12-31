@@ -1,0 +1,48 @@
+import { eq, sql } from 'drizzle-orm';
+import { db } from '../db/client';
+import { jobs } from '../db/schema';
+
+export type NewJob = {
+  teamId: string;
+  threadKey: string;
+  dedupeKey: string;
+  kind: 'message' | 'action';
+  payload: unknown;
+};
+export type Job = NewJob & { id: number; attempts: number };
+
+export const LEASE = sql`now() + interval '5 minutes'`;
+
+export async function enqueue(job: NewJob): Promise<boolean> {
+  const rows = await db.insert(jobs).values(job).onConflictDoNothing().returning({ id: jobs.id });
+  return rows.length > 0;
+}
+
+/** Sıradaki işi alır. Bir konunun işleri sırayla yürür. */
+export async function claim(): Promise<Job | null> {
+  return db.transaction(async (tx) => {
+    // Alımlar tek tek yapılır: iki işçi aynı konudan iki iş alamaz.
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('vira.claim'))`);
+    const res = await tx.execute(sql`
+      UPDATE jobs SET status = 'running', attempts = attempts + 1, lease_until = ${LEASE}
+      WHERE id = (
+        SELECT j.id FROM jobs j
+        WHERE (j.status = 'queued' OR (j.status = 'running' AND j.lease_until < now()))
+          AND NOT EXISTS (
+            SELECT 1 FROM jobs e
+            WHERE e.team_id = j.team_id AND e.thread_key = j.thread_key
+              AND e.id < j.id AND e.status IN ('queued', 'running'))
+        ORDER BY j.id LIMIT 1)
+      RETURNING id, team_id AS "teamId", thread_key AS "threadKey", dedupe_key AS "dedupeKey",
+        kind, payload, attempts`);
+    return (res.rows[0] as Job | undefined) ?? null;
+  });
+}
+
+export async function renew(id: number): Promise<void> {
+  await db.update(jobs).set({ leaseUntil: LEASE }).where(eq(jobs.id, id));
+}
+
+export async function finish(id: number, status: 'done' | 'failed'): Promise<void> {
+  await db.update(jobs).set({ status, leaseUntil: null }).where(eq(jobs.id, id));
+}
