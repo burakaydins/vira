@@ -36,6 +36,12 @@ test('özel mesaj kuyruğa girer, konu içindeki cevap aynı konuda kalır', asy
   await post(event({ type: 'message', channel_type: 'im', channel: 'D1', ts: '2.0', thread_ts: '1.0', text: 'selam' }));
   expect((await all())[0].threadKey).toBe('D1:1.0');
 });
+test('özel mesajda konu dışı yazışma tek sohbettir', async () => {
+  const dm = { type: 'message', channel_type: 'im', channel: 'D1' };
+  await post(event({ ...dm, ts: '2.0' }, 'a'));
+  await post(event({ ...dm, ts: '3.0' }, 'b'));
+  expect((await all()).map((j) => j.threadKey)).toEqual(['D1', 'D1']);
+});
 test('aynı olay iki kez gelirse tek iş olur', async () => {
   await post(event({}));
   await post(event({}));

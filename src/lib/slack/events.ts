@@ -2,7 +2,8 @@ import { enqueue } from '../queue';
 
 export type MessagePayload = {
   channel: string;
-  threadTs: string;
+  /** Özel mesajda konu dışı yazışmada yoktur. */
+  threadTs?: string;
   ts: string;
   user: string;
   text: string;
@@ -29,14 +30,14 @@ export async function handleEvent(teamId: string, eventId: string, ev: SlackEven
 
   const payload: MessagePayload = {
     channel: ev.channel,
-    threadTs: ev.thread_ts ?? ev.ts,
+    threadTs: ev.thread_ts ?? (dm ? undefined : ev.ts),
     ts: ev.ts,
     user: ev.user,
     text: (ev.text ?? '').replace(/^\s*<@[A-Z0-9]+>\s*/, '').trim(),
   };
   await enqueue({
     teamId,
-    threadKey: `${payload.channel}:${payload.threadTs}`,
+    threadKey: payload.threadTs ? `${payload.channel}:${payload.threadTs}` : payload.channel,
     dedupeKey: eventId,
     kind: 'message',
     payload,
