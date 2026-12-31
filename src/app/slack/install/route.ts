@@ -15,7 +15,7 @@ export async function GET() {
     status: 302,
     headers: {
       location: url.toString(),
-      'set-cookie': `vira_state=${state}; HttpOnly; SameSite=Lax; Path=/slack; Max-Age=600`,
+      'set-cookie': `vira_state=${state}; HttpOnly; SameSite=Lax; Path=/slack; Max-Age=600${process.env.PUBLIC_URL?.startsWith('https:') ? '; Secure' : ''}`,
     },
   });
 }

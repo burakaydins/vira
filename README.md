@@ -8,7 +8,7 @@ yazan her işi Onayla / Vazgeç düğmesiyle sorar.
 ## Gerekenler
 - Docker
 - Herkese açık bir HTTPS adresi (denemede tünel, ör. `cloudflared tunnel --url http://localhost:3000`)
-- Slack çalışma alanı ve Claude API anahtarı
+- Slack çalışma alanı ve Claude ya da Gemini API anahtarı
 - İstersen: GitHub App ve App Store Connect API anahtarı (Apple Developer üyeliği gerekir)
 
 ## Kurulum
@@ -19,7 +19,7 @@ yazan her işi Onayla / Vazgeç düğmesiyle sorar.
 3. **Basic Information** sayfasındaki Client ID, Client Secret ve Signing Secret'ı `.env`'e koy.
 4. `docker compose up -d --build`
 5. `https://ADRESIN/slack/install` adresinden Vira'yı ekle. İlk kuran yönetici olur ve ayar sayfası açılır.
-6. Ayar sayfasında Claude API anahtarını gir. Sonra Slack'ten `@Vira merhaba` yaz.
+6. Ayar sayfasında sağlayıcıyı (Claude ya da Gemini) seçip API anahtarını gir. Sonra Slack'ten `@Vira merhaba` yaz.
 
 Ayar sayfasına yeniden girmek için Vira'ya özelden `ayarlar` yaz.
 
@@ -44,11 +44,14 @@ Key ID ve `.p8` içeriğini ayar sayfasına gir. Yorum cevaplayabilecek üyeleri
 - **Maliyet:** her mesaj ekibin Claude hesabından harcanır. Sayfadaki tutar, girdiğin fiyatlarla
   yapılan bir tahmindir; asıl fatura Claude Console'dadır. Sınır her çağrıdan önce denetlenir,
   son çağrı sınırı biraz aşabilir.
-- **Veri:** mesajlar, okunan kod, yorumlar ve çökme kayıtları Anthropic'e gönderilir. Varsayılan
-  model 30 günlük veri saklama ister. Konuşma geçmişi veritabanında tutulur.
+- **Veri:** mesajlar, okunan kod, yorumlar ve çökme kayıtları seçtiğin sağlayıcıya (Anthropic ya da
+  Google) gönderilir. Varsayılan Claude modeli 30 günlük veri saklama ister; Gemini'nin ücretsiz
+  katmanında veriler ürün geliştirmede kullanılabilir. Konuşma geçmişi veritabanında tutulur.
 - Şirket dışıyla paylaşılan (Slack Connect) kanallarda çalışmaz.
 - Kanalda yalnız etiketlenince okur; konunun etiketlenmeyen mesajlarını görmez.
 - `ENCRYPTION_KEY` kaybolursa kayıtlı anahtarlar açılamaz.
+
+Sunucuya kurmak ve başka ekiplere açmak için: [docs/YAYIN.md](docs/YAYIN.md).
 
 ## Geliştirme
 ```bash

@@ -78,3 +78,10 @@ test('yeniden kurulum silinen ekibi baştan açar', async () => {
   await installTeam({ teamId: 'T1', name: 'E', botToken: 'x', installer: 'U2' });
   expect((await db.select().from(members))[0]).toMatchObject({ slackUserId: 'U2', isAdmin: true });
 });
+
+test('giriş durum çerezleri https adresinde Secure olur', async () => {
+  const { GET: slackInstall } = await import('../src/app/slack/install/route');
+  const { GET: githubConnect } = await import('../src/app/github/connect/route');
+  for (const route of [slackInstall, githubConnect])
+    expect((await route()).headers.get('set-cookie')).toContain('; Secure');
+});
