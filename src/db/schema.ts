@@ -1,0 +1,115 @@
+import {
+  boolean,
+  index,
+  integer,
+  jsonb,
+  numeric,
+  pgTable,
+  primaryKey,
+  serial,
+  text,
+  timestamp,
+} from 'drizzle-orm/pg-core';
+
+const at = (name: string) => timestamp(name, { withTimezone: true });
+const money = (name: string) => numeric(name, { mode: 'number' });
+
+export const teams = pgTable('teams', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  botToken: text('bot_token').notNull(),
+  anthropicKey: text('anthropic_key'),
+  model: text('model').notNull(),
+  inputUsdPerMTok: money('input_usd_per_mtok').notNull(),
+  outputUsdPerMTok: money('output_usd_per_mtok').notNull(),
+  cacheReadUsdPerMTok: money('cache_read_usd_per_mtok').notNull(),
+  monthlyLimitUsd: money('monthly_limit_usd').notNull(),
+});
+
+export const members = pgTable(
+  'members',
+  {
+    teamId: text('team_id').notNull(),
+    slackUserId: text('slack_user_id').notNull(),
+    isAdmin: boolean('is_admin').notNull().default(false),
+    canReplyReviews: boolean('can_reply_reviews').notNull().default(false),
+  },
+  (t) => [primaryKey({ columns: [t.teamId, t.slackUserId] })],
+);
+
+export const jobs = pgTable(
+  'jobs',
+  {
+    id: serial('id').primaryKey(),
+    teamId: text('team_id').notNull(),
+    threadKey: text('thread_key').notNull(),
+    dedupeKey: text('dedupe_key').notNull().unique(),
+    kind: text('kind', { enum: ['message', 'action'] }).notNull(),
+    payload: jsonb('payload').notNull(),
+    status: text('status', { enum: ['queued', 'running', 'done', 'failed'] })
+      .notNull()
+      .default('queued'),
+    attempts: integer('attempts').notNull().default(0),
+    leaseUntil: at('lease_until'),
+    createdAt: at('created_at').notNull().defaultNow(),
+  },
+  (t) => [index('jobs_status').on(t.status, t.id)],
+);
+
+export const threads = pgTable(
+  'threads',
+  {
+    teamId: text('team_id').notNull(),
+    threadKey: text('thread_key').notNull(),
+    fingerprint: text('fingerprint').notNull().default(''),
+    messages: jsonb('messages').$type<unknown[]>().notNull().default([]),
+    notes: jsonb('notes').$type<string[]>().notNull().default([]),
+  },
+  (t) => [primaryKey({ columns: [t.teamId, t.threadKey] })],
+);
+
+export const actions = pgTable('actions', {
+  id: text('id').primaryKey(),
+  teamId: text('team_id').notNull(),
+  threadKey: text('thread_key').notNull(),
+  requester: text('requester').notNull(),
+  tool: text('tool').notNull(),
+  input: jsonb('input').notNull(),
+  preview: text('preview').notNull(),
+  status: text('status', {
+    enum: ['pending', 'approved', 'running', 'done', 'failed', 'cancelled', 'unknown'],
+  })
+    .notNull()
+    .default('pending'),
+  expiresAt: at('expires_at').notNull(),
+});
+
+export const usage = pgTable(
+  'usage',
+  {
+    id: serial('id').primaryKey(),
+    teamId: text('team_id').notNull(),
+    costUsd: money('cost_usd').notNull(),
+    createdAt: at('created_at').notNull().defaultNow(),
+  },
+  (t) => [index('usage_team_time').on(t.teamId, t.createdAt)],
+);
+
+export const sessions = pgTable('sessions', {
+  hash: text('hash').primaryKey(),
+  teamId: text('team_id').notNull(),
+  slackUserId: text('slack_user_id').notNull(),
+  kind: text('kind', { enum: ['link', 'session'] }).notNull(),
+  expiresAt: at('expires_at').notNull(),
+});
+
+export const connections = pgTable(
+  'connections',
+  {
+    teamId: text('team_id').notNull(),
+    kind: text('kind', { enum: ['github', 'appstore'] }).notNull(),
+    secret: text('secret').notNull(),
+    config: jsonb('config').$type<Record<string, unknown>>().notNull().default({}),
+  },
+  (t) => [primaryKey({ columns: [t.teamId, t.kind] })],
+);
