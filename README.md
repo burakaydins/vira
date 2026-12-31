@@ -29,6 +29,9 @@ GitHub → Settings → Developer settings → **New GitHub App**:
 - **Request user authorization (OAuth) during installation** işaretli
 - Webhook kapalı
 - Repository permissions: Contents *Read-only*, Issues *Read and write*, Metadata *Read-only*
+- Organization permissions: Members *Read-only* (bağlayanın kurum yöneticisi olduğu bununla denetlenir)
+
+Bağlayan kişi GitHub hesabının sahibi ya da kurum yöneticisi olmalı.
 
 App ID, slug (adres çubuğundaki ad), Client ID, Client Secret ve private key'i `.env`'e koy,
 `docker compose up -d` ile yeniden başlat, ayar sayfasından **GitHub'ı bağla**.
@@ -43,6 +46,7 @@ Key ID ve `.p8` içeriğini ayar sayfasına gir. Yorum cevaplayabilecek üyeleri
   son çağrı sınırı biraz aşabilir.
 - **Veri:** mesajlar, okunan kod, yorumlar ve çökme kayıtları Anthropic'e gönderilir. Varsayılan
   model 30 günlük veri saklama ister. Konuşma geçmişi veritabanında tutulur.
+- Şirket dışıyla paylaşılan (Slack Connect) kanallarda çalışmaz.
 - Kanalda yalnız etiketlenince okur; konunun etiketlenmeyen mesajlarını görmez.
 - `ENCRYPTION_KEY` kaybolursa kayıtlı anahtarlar açılamaz.
 

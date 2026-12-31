@@ -72,45 +72,53 @@ export async function decide(
   });
 }
 
+const UNKNOWN = 'Bu işin sonucu bilinmiyor. Yapılıp yapılmadığını kontrol et.';
+
+/** İşi en çok bir kez yapar; sonuç yazılamadıysa yeniden çağrıldığında yalnız sonucu yazar. */
 export async function execute(
   actionId: string,
   teamId: string,
   deps: { slack: (teamId: string) => SlackApi; providers?: ToolProvider[] },
 ): Promise<void> {
   const mine = and(eq(actions.id, actionId), eq(actions.teamId, teamId));
-  const move = (from: 'approved' | 'running', to: 'running' | 'done' | 'failed' | 'unknown') =>
-    db.update(actions).set({ status: to }).where(and(mine, eq(actions.status, from))).returning();
+  async function settle(status: 'done' | 'failed' | 'unknown', result: string) {
+    const [a] = await db
+      .update(actions)
+      .set({ status, result })
+      .where(and(mine, eq(actions.status, 'running')))
+      .returning();
+    if (a) await addNote(teamId, a.threadKey, `${a.tool}: ${result}`);
+  }
 
-  const [row] = await move('approved', 'running');
-  if (!row) {
+  const [row] = await db
+    .update(actions)
+    .set({ status: 'running' })
+    .where(and(mine, eq(actions.status, 'approved')))
+    .returning();
+  if (row) {
+    const ctx: Ctx = { teamId, userId: row.requester, threadKey: row.threadKey };
+    let status: 'done' | 'failed' | 'unknown' = 'done';
+    let result: string;
+    try {
+      const tool = (await toolsFor(ctx, deps.providers)).find((t) => t.name === row.tool);
+      if (!tool || (tool.allowed && !(await tool.allowed(ctx))))
+        throw new ToolError('Bu iş için artık yetkin ya da bağlantı yok.');
+      const input = tool.schema.safeParse(row.input);
+      if (!input.success) throw new ToolError('Onaylanan girdi artık geçerli değil.');
+      result = await tool.run(input.data, ctx);
+    } catch (e) {
+      status = e instanceof ToolError ? 'failed' : 'unknown';
+      result = e instanceof ToolError ? `Yapılamadı: ${e.message}` : UNKNOWN;
+    }
+    await settle(status, result);
+  } else {
     // Daha önce başlayıp bitmemiş: tekrar çalıştırmak işi iki kez yapabilir.
-    const [stuck] = await move('running', 'unknown');
-    if (stuck) await report(stuck, 'Bu işin sonucu bilinmiyor. Yapılıp yapılmadığını kontrol et.');
-    return;
+    await settle('unknown', UNKNOWN);
   }
 
-  const ctx: Ctx = { teamId, userId: row.requester, threadKey: row.threadKey };
-  let status: 'done' | 'failed' | 'unknown' = 'done';
-  let message: string;
-  try {
-    const tool = (await toolsFor(ctx, deps.providers)).find((t) => t.name === row.tool);
-    if (!tool) throw new ToolError('Bu iş için artık yetkin ya da bağlantı yok.');
-    const input = tool.schema.safeParse(row.input);
-    if (!input.success) throw new ToolError('Onaylanan girdi artık geçerli değil.');
-    message = await tool.run(input.data, ctx);
-  } catch (e) {
-    status = e instanceof ToolError ? 'failed' : 'unknown';
-    message =
-      e instanceof ToolError
-        ? `Yapılamadı: ${e.message}`
-        : 'Bu işin sonucu bilinmiyor. Yapılıp yapılmadığını kontrol et.';
-  }
-  await move('running', status);
-  await report(row, message);
-
-  async function report(a: typeof actions.$inferSelect, text: string) {
-    await addNote(teamId, a.threadKey, `${a.tool}: ${text}`);
-    const [channel, threadTs] = target(a.threadKey);
-    await deps.slack(teamId).post(channel, threadTs, text);
-  }
+  const [done] = await db.select().from(actions).where(mine);
+  if (!done || done.result === null || done.reported) return;
+  const [channel, threadTs] = target(done.threadKey);
+  await deps.slack(teamId).post(channel, threadTs, done.result);
+  await db.update(actions).set({ reported: true }).where(mine);
 }

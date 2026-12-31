@@ -45,12 +45,11 @@ test('token ES256 ve Apple alanlarını taşır', async () => {
   expect(c.exp! - c.iat!).toBeLessThanOrEqual(900);
 });
 
-test('yetkisiz üye yorum cevaplama aracını görmez, yetkili görür', async () => {
-  const { list } = await connect(false);
-  expect(list.map((x) => x.name)).toContain('asc_list_reviews');
-  expect(list.map((x) => x.name)).not.toContain('asc_reply_review');
+test('yorum cevaplama yalnız seçilen üyeye açıktır', async () => {
+  const { t } = await connect(false);
+  expect(await t('asc_reply_review').allowed!(ctx)).toBe(false);
   await db.update(members).set({ canReplyReviews: true });
-  expect((await toolsFor(ctx, [appStoreProvider])).map((x) => x.name)).toContain('asc_reply_review');
+  expect(await t('asc_reply_review').allowed!(ctx)).toBe(true);
 });
 
 test('önizleme puanı, yorumu ve cevabı gösterir; çalıştırma tek POST atar', async () => {

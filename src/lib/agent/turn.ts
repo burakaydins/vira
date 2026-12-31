@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type Anthropic from '@anthropic-ai/sdk';
+import Anthropic from '@anthropic-ai/sdk';
 import type { ModelRequest } from '../ai/model';
 import { loadThread, saveThread } from './history';
 import { ToolError, toApiTool, type Ctx, type Tool } from './tool';
@@ -37,6 +37,7 @@ async function useTool(
   const input = tool.schema.safeParse(use.input);
   if (!input.success) return result(`Girdi geçersiz: ${input.error.message}`, true);
   try {
+    if (tool.allowed && !(await tool.allowed(ctx))) return result('Bu iş için yetkin yok.', true);
     if (tool.kind === 'write') {
       await deps.propose(tool, input.data);
       return result('Onay kartı gönderildi. İşlem henüz yapılmadı.');
@@ -47,6 +48,14 @@ async function useTool(
     console.error(`araç hatası: ${tool.name}`, e instanceof Error ? e.name : 'bilinmiyor');
     return result('Araç çalışmadı.', true);
   }
+}
+
+/** Yedek modele geçildiyse, geçişten önceki araç çağrıları ve düşünme blokları geçersizdir. */
+function usable(content: Anthropic.Beta.BetaContentBlock[]) {
+  const from = content.map((b) => b.type).lastIndexOf('fallback');
+  return content.filter(
+    (b, i) => i >= from || !['tool_use', 'thinking', 'redacted_thinking'].includes(b.type),
+  );
 }
 
 export async function runTurn(ctx: Ctx, text: string, deps: TurnDeps): Promise<string> {
@@ -63,11 +72,23 @@ export async function runTurn(ctx: Ctx, text: string, deps: TurnDeps): Promise<s
     ],
   });
 
+  let restarted = false;
   for (let round = 0; round <= MAX_ROUNDS; round++) {
-    const res = await deps.call({ system: SYSTEM, messages, tools });
+    let res: Anthropic.Beta.BetaMessage;
+    try {
+      res = await deps.call({ system: SYSTEM, messages, tools });
+    } catch (e) {
+      // Saklanan geçmiş reddediliyorsa konu kalıcı olarak kilitlenmesin.
+      if (!(e instanceof Anthropic.BadRequestError) || round > 0 || messages.length < 2) throw e;
+      messages.splice(0, messages.length - 1);
+      restarted = true;
+      res = await deps.call({ system: SYSTEM, messages, tools });
+    }
     if (res.stop_reason !== 'tool_use' && res.stop_reason !== 'end_turn')
       return 'Bu isteği tamamlayamadım. Başka türlü sorar mısın?';
-    messages.push({ role: 'assistant', content: res.content });
+    const content = usable(res.content);
+    if (!content.length) return 'Yanıt boş geldi. Tekrar dener misin?';
+    messages.push({ role: 'assistant', content });
 
     if (res.stop_reason === 'end_turn') {
       const u = res.usage;
@@ -80,18 +101,21 @@ export async function runTurn(ctx: Ctx, text: string, deps: TurnDeps): Promise<s
         notes: [],
       });
       const reply =
-        res.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('\n') ||
+        content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('\n') ||
         'Yanıt boş geldi.';
-      return tooLong
-        ? `${reply}\n\n_Bu konu çok uzadı; bir sonraki mesajda yeni konu olarak devam edeceğim._`
-        : reply;
+      const notes = [
+        restarted && '_Önceki konuşmayı okuyamadım; yeni konu olarak devam ettim._',
+        tooLong && '_Bu konu çok uzadı; bir sonraki mesajda yeni konu olarak devam edeceğim._',
+      ].filter(Boolean);
+      return [reply, ...notes].join('\n\n');
     }
     if (round === MAX_ROUNDS) break;
 
     const results = [];
-    for (const block of res.content) {
+    for (const block of content) {
       if (block.type === 'tool_use') results.push(await useTool(ctx, block, deps));
     }
+    if (!results.length) return 'Bu isteği tamamlayamadım. Başka türlü sorar mısın?';
     messages.push({ role: 'user', content: results });
   }
   return 'Bu iş çok uzadı, durdurdum. İsteği daha küçük parçalara böler misin?';

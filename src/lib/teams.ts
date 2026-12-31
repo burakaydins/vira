@@ -85,6 +85,16 @@ export async function createLoginLink(teamId: string, userId: string): Promise<s
   return `${process.env.PUBLIC_URL}/giris?k=${await createSession({ teamId, userId }, 'link')}`;
 }
 
+/** Bağlantıyı harcamadan hangi ekibi açacağını söyler. */
+export async function linkTeam(token: string): Promise<string | null> {
+  const [row] = await db
+    .select({ name: teams.name })
+    .from(sessions)
+    .innerJoin(teams, eq(teams.id, sessions.teamId))
+    .where(and(eq(sessions.hash, hash(token)), eq(sessions.kind, 'link'), gt(sessions.expiresAt, sql`now()`)));
+  return row?.name ?? null;
+}
+
 export async function consumeLink(token: string): Promise<string | null> {
   const [row] = await db
     .delete(sessions)

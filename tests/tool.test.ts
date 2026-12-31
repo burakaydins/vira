@@ -12,8 +12,8 @@ const provide = (...t: Tool[]) => [async () => t];
 test('önizlemesiz yazma aracı reddedilir', async () => {
   await expect(toolsFor(ctx, provide(tool({ kind: 'write' })))).rejects.toThrow(/önizleme/);
 });
-test('yetkisi olmayan araç listede yoktur', async () => {
-  expect(await toolsFor(ctx, provide(tool({ allowed: async () => false })))).toEqual([]);
+test('liste yetkiden bağımsızdır', async () => {
+  expect(await toolsFor(ctx, provide(tool({ allowed: async () => false })))).toHaveLength(1);
 });
 test('aynı adlı iki araç hata verir', async () => {
   await expect(toolsFor(ctx, provide(tool(), tool()))).rejects.toThrow(/iki kez/);

@@ -3,6 +3,12 @@ import { db } from '../../db/client';
 import { teams } from '../../db/schema';
 import { open } from '../crypto';
 
+export class SlackError extends Error {
+  constructor(message: string, readonly retryAfter = 0) {
+    super(message);
+  }
+}
+
 export type SlackApi = {
   /** `threadTs` yoksa ana akışa yazar. */
   post(channel: string, threadTs: string | undefined, text: string, blocks?: unknown[]): Promise<void>;
@@ -27,8 +33,10 @@ export function slack(teamId: string): SlackApi {
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(15_000),
     });
+    const retryAfter = Number(res.headers.get('retry-after')) || 0;
+    if (!res.ok) throw new SlackError(`slack ${method}: ${res.status}`, retryAfter);
     const json = (await res.json()) as { ok: boolean; error?: string };
-    if (!json.ok) throw new Error(`slack ${method}: ${json.error}`);
+    if (!json.ok) throw new SlackError(`slack ${method}: ${json.error}`, retryAfter);
   }
   return {
     post: (channel, thread_ts, text, blocks) =>

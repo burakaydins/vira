@@ -43,6 +43,19 @@ export async function renew(id: number): Promise<void> {
   await db.update(jobs).set({ leaseUntil: LEASE }).where(eq(jobs.id, id));
 }
 
+/** Üretilen cevabı saklar: gönderim tekrarlanırken model yeniden çağrılmaz. */
+export async function stash(id: number, payload: unknown): Promise<void> {
+  await db.update(jobs).set({ payload }).where(eq(jobs.id, id));
+}
+
+/** İşi bırakır; `seconds` sonra yeniden alınır. */
+export async function release(id: number, seconds: number): Promise<void> {
+  await db
+    .update(jobs)
+    .set({ leaseUntil: sql`now() + make_interval(secs => ${seconds})` })
+    .where(eq(jobs.id, id));
+}
+
 export async function finish(id: number, status: 'done' | 'failed'): Promise<void> {
   await db.update(jobs).set({ status, leaseUntil: null }).where(eq(jobs.id, id));
 }

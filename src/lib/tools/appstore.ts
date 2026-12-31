@@ -104,14 +104,17 @@ export const appStoreProvider: ToolProvider = async (ctx) => {
     },
     {
       name: 'asc_reply_review',
-      description: 'Bir App Store yorumuna herkese açık cevap yazar. Onay ister.',
+      description: 'Bir App Store yorumuna herkese açık cevap yazar. Onay ister; yalnız yöneticinin seçtiği üyeler kullanabilir.',
       kind: 'write',
       schema: reply,
       allowed: canReply,
       preview: async ({ reviewId, response }: z.infer<typeof reply>) => {
-        const { data } = await call(`/v1/customerReviews/${id(reviewId)}`);
+        const { data, included } = await call(`/v1/customerReviews/${id(reviewId)}?include=response`);
         const a = data.attributes;
-        return `App Store yorumuna herkese açık cevap yazılacak\n\nYorum (${a.rating}/5, ${a.territory}): ${a.title ?? ''}\n${a.body ?? ''}\n\nCevap:\n${response}`;
+        const old = included?.find((i: any) => i.type === 'customerReviewResponses')?.attributes
+          ?.responseBody;
+        const replaces = old ? `\n\nBu yorumun bir cevabı var ve değişecek:\n${old}` : '';
+        return `App Store yorumuna herkese açık cevap yazılacak\n\nYorum (${a.rating}/5, ${a.territory}): ${a.title ?? ''}\n${a.body ?? ''}${replaces}\n\nCevap:\n${response}`;
       },
       run: async ({ reviewId, response }: z.infer<typeof reply>) => {
         await call('/v1/customerReviewResponses', {

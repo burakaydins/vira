@@ -3,8 +3,8 @@ import { execute, propose } from '../lib/actions';
 import type { ToolProvider } from '../lib/agent/tool';
 import { runTurn } from '../lib/agent/turn';
 import { BadKeyError, BudgetError, NoKeyError, type ModelRequest } from '../lib/ai/model';
-import { finish, type Job } from '../lib/queue';
-import type { SlackApi } from '../lib/slack/api';
+import { finish, release, stash, type Job } from '../lib/queue';
+import { SlackError, type SlackApi } from '../lib/slack/api';
 import type { MessagePayload } from '../lib/slack/events';
 import { createLoginLink, isAdmin } from '../lib/teams';
 import { toolsFor } from '../lib/tools';
@@ -25,55 +25,67 @@ function explain(e: unknown): string {
   return FAILED;
 }
 
-async function handleMessage(job: Job, deps: Deps): Promise<'done' | 'failed'> {
-  const p = job.payload as MessagePayload;
-  const api = deps.slack(job.teamId);
-  const say = (text: string) => api.post(p.channel, p.threadTs, text);
+type Answer = { reply: string; status: 'done' | 'failed' };
+type StoredMessage = MessagePayload & Partial<Answer>;
 
-  if (job.attempts > 3) {
-    await say(FAILED);
-    return 'failed';
-  }
+const MAX_DELIVERY = 8;
+
+async function answer(job: Job, p: MessagePayload, deps: Deps): Promise<Answer> {
+  const done = (reply: string): Answer => ({ reply, status: 'done' });
+  if (job.attempts > 3) return { reply: FAILED, status: 'failed' };
+  if (p.external)
+    return done('Şirket dışıyla paylaşılan kanallarda ve dışarıdan gelen kişiler için çalışmıyorum.');
   // Özel mesaj kanalları "D" ile başlar.
   if (p.channel.startsWith('D') && p.text.toLocaleLowerCase('tr') === 'ayarlar') {
-    await say(
+    return done(
       (await isAdmin(job.teamId, p.user))
         ? `Ayarlar (15 dakika, tek kullanım): ${await createLoginLink(job.teamId, p.user)}`
         : 'Ayarları yalnız yöneticiler açabilir.',
     );
-    return 'done';
   }
 
+  const api = deps.slack(job.teamId);
   await api.react(p.channel, p.ts, 'eyes').catch(() => {});
   try {
     const ctx = { teamId: job.teamId, userId: p.user, threadKey: job.threadKey };
-    const reply = await runTurn(ctx, p.text, {
-      call: (req) => deps.call(job.teamId, req),
-      tools: await toolsFor(ctx, deps.providers),
-      propose: (tool, input) => propose(ctx, tool, input, api),
-    });
-    await say(reply);
-    return 'done';
+    return done(
+      await runTurn(ctx, p.text, {
+        call: (req) => deps.call(job.teamId, req),
+        tools: await toolsFor(ctx, deps.providers),
+        propose: (tool, input) => propose(ctx, tool, input, api),
+      }),
+    );
   } catch (e) {
     console.error('tur hatası', job.id, e instanceof Error ? e.name : 'bilinmiyor');
-    await say(explain(e));
-    return 'failed';
+    return { reply: explain(e), status: 'failed' };
   } finally {
     await api.unreact(p.channel, p.ts, 'eyes').catch(() => {});
   }
 }
 
+async function handleMessage(job: Job, deps: Deps): Promise<'done' | 'failed'> {
+  const p = job.payload as StoredMessage;
+  let { reply, status } = p;
+  if (reply === undefined || status === undefined) {
+    ({ reply, status } = await answer(job, p, deps));
+    await stash(job.id, { ...p, reply, status });
+  }
+  await deps.slack(job.teamId).post(p.channel, p.threadTs, reply);
+  return status;
+}
+
 export async function handleJob(job: Job, deps: Deps): Promise<void> {
-  let status: 'done' | 'failed' = 'failed';
   try {
     if (job.kind === 'action') {
       await execute((job.payload as { actionId: string }).actionId, job.teamId, deps);
-      status = 'done';
+      await finish(job.id, 'done');
     } else {
-      status = await handleMessage(job, deps);
+      await finish(job.id, await handleMessage(job, deps));
     }
   } catch (e) {
-    console.error('iş hatası', job.id, e instanceof Error ? e.name : 'bilinmiyor');
+    console.error('iş hatası', job.id, e instanceof Error ? e.message : 'bilinmiyor');
+    if (job.attempts >= MAX_DELIVERY) return finish(job.id, 'failed');
+    const wait = Math.min(15 * 2 ** (job.attempts - 1), 600);
+    await release(job.id, e instanceof SlackError ? Math.max(wait, e.retryAfter) : wait);
   }
-  await finish(job.id, status);
 }

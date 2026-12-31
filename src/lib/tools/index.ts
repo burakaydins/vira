@@ -4,6 +4,7 @@ import { githubProvider } from './github';
 
 export const providers: ToolProvider[] = [githubProvider, appStoreProvider];
 
+/** Liste ekipte herkese aynıdır (konu hafızası korunur); `allowed` kullanım anında denetlenir. */
 export async function toolsFor(ctx: Ctx, from: ToolProvider[] = providers): Promise<Tool[]> {
   const out: Tool[] = [];
   const names = new Set<string>();
@@ -12,7 +13,6 @@ export async function toolsFor(ctx: Ctx, from: ToolProvider[] = providers): Prom
       if (t.kind === 'write' && !t.preview) throw new Error(`${t.name}: yazma aracında önizleme yok`);
       if (names.has(t.name)) throw new Error(`${t.name} iki kez tanımlı`);
       names.add(t.name);
-      if (t.allowed && !(await t.allowed(ctx))) continue;
       out.push(t);
     }
   }

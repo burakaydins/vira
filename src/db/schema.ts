@@ -83,6 +83,8 @@ export const actions = pgTable('actions', {
     .notNull()
     .default('pending'),
   expiresAt: at('expires_at').notNull(),
+  result: text('result'),
+  reported: boolean('reported').notNull().default(false),
 });
 
 export const usage = pgTable(

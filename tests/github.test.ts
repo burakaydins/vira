@@ -97,7 +97,8 @@ test('kurulum yalnız kullanıcının erişebildiği ve başkasına bağlı olma
   process.env.DEFAULT_MODEL = 'm';
   await installTeam({ teamId: 'T1', name: 'E', botToken: 'x', installer: 'U1' });
   answers['/login/oauth/access_token'] = { access_token: 'ghu' };
-  answers['/user/installations'] = { installations: [{ id: 5, account: { login: 'ekip' } }] };
+  answers['/user/installations'] = { installations: [{ id: 5, account: { login: 'ekip', type: 'Organization' } }] };
+  answers['/user/memberships/orgs/ekip'] = { state: 'active', role: 'admin' };
   expect(await connectGithub(boss, 'code', 9)).toBe(false);
   expect(await db.select().from(connections)).toHaveLength(0);
   expect(await connectGithub(boss, 'code', 5)).toBe(true);

@@ -48,6 +48,21 @@ export async function githubClient(installationId: number) {
   };
 }
 
+/** Depoyu görebilmek yetmez: hesabın sahibi ya da kurum yöneticisi olmalı. */
+async function owns(userToken: string, account: { login: string; type: string }): Promise<boolean> {
+  try {
+    if (account.type === 'Organization') {
+      const m = await send(`${API}/user/memberships/orgs/${encodeURIComponent(account.login)}`, userToken);
+      return m.state === 'active' && m.role === 'admin';
+    }
+    const me = await send(`${API}/user`, userToken);
+    return me.login.toLowerCase() === account.login.toLowerCase();
+  } catch (e) {
+    if (e instanceof ToolError) return false;
+    throw e;
+  }
+}
+
 /** Kurulum dönüşü: kimliğin gerçekten bu kullanıcıya ait olduğunu GitHub'a sorar. */
 export async function connectGithub(admin: Admin, code: string, installationId: number): Promise<boolean> {
   if (!(await isAdmin(admin.teamId, admin.userId))) throw new SettingsError('yetki');
@@ -65,7 +80,7 @@ export async function connectGithub(admin: Admin, code: string, installationId: 
   if (!access_token) return false;
   const { installations } = await send(`${API}/user/installations?per_page=100`, access_token);
   const found = installations.find((i: { id: number }) => i.id === installationId);
-  if (!found) return false;
+  if (!found || !(await owns(access_token, found.account))) return false;
 
   const [taken] = await db
     .select()

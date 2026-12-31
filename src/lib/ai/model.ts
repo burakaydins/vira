@@ -60,7 +60,14 @@ export async function callModel(
     } catch (e) {
       // Ekibin seçtiği model bu alanları desteklemiyor olabilir.
       if (!(e instanceof Anthropic.BadRequestError)) throw e;
-      message = await send({});
+      // Yedek model blokları yalnız beta başlığıyla geri gönderilebilir.
+      message = await send({
+        messages: params.messages.map((m) =>
+          Array.isArray(m.content)
+            ? { ...m, content: m.content.filter((b) => b.type !== 'fallback') }
+            : m,
+        ),
+      });
     }
   } catch (e) {
     if (e instanceof Anthropic.AuthenticationError) throw new BadKeyError();
