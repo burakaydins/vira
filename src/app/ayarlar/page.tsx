@@ -14,7 +14,8 @@ const ERRORS: Record<string, string> = {
   onay: 'Silmek için kutuya SİL yaz.',
   github: 'GitHub bağlanamadı. Ayarlar sayfasından tekrar dene.',
   jira: 'Jira bağlanamadı: adresi, anahtarı ve proje anahtarlarını kontrol et.',
-  trello: 'Trello bağlanamadı: anahtarları ve pano adlarını kontrol et.',
+  trello: 'Trello bağlanamadı: Trello API anahtarını ya da token’ı kabul etmedi.',
+  trellopano: 'Trello anahtarları doğru, ama bu adda bir pano bulunamadı. Pano adını kontrol et.',
   gitlab: 'GitLab bağlanamadı: anahtarı ve proje yollarını kontrol et.',
   mcp: 'MCP sunucusu eklenemedi: https adresini ve anahtarı kontrol et (en çok 40 araç).',
 };

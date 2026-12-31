@@ -86,6 +86,11 @@ test('Trello: yalnız seçili panodaki kartlara ulaşılır', async () => {
   expect(await run(trelloProvider, 'trello_create', { list: 'list00001', title: 'Kart', body: '' })).toContain('trello.com/c/abc');
 });
 
+test('Trello: yanlış pano adı, reddedilen anahtardan ayrı bildirilir', async () => {
+  answers[`GET ${TRELLO}/members/me/boards`] = [{ id: 'board0001', name: 'iOS' }];
+  await expect(connectTrello(boss, { key: 'k', token: 't', boards: 'yok' })).rejects.toMatchObject({ code: 'trellopano' });
+});
+
 const GL = 'https://gitlab.com/api/v4';
 test('GitLab: yalnız seçili projeler; yazma onaylı', async () => {
   answers[`GET ${GL}/projects/ekip%2Fapp`] = { path_with_namespace: 'ekip/app' };

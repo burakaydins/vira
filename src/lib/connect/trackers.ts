@@ -36,7 +36,7 @@ export async function connectTrello(admin: Admin, f: { key: string; token: strin
     const all: { id: string; name: string }[] = await trelloApi(secret)('/members/me/boards?fields=name');
     const boards = list(f.boards).map((name) => {
       const found = all.find((b) => b.name.toLocaleLowerCase('tr') === name.toLocaleLowerCase('tr') || b.id === name);
-      if (!found) throw new SettingsError('trello');
+      if (!found) throw new SettingsError('trellopano');
       return { id: found.id, name: found.name };
     });
     if (!boards.length) throw new SettingsError('trello');

@@ -23,7 +23,7 @@ export type Settings = {
   monthlyLimitUsd: number;
 };
 
-export type SettingsErrorCode = 'yetki' | 'sayi' | 'anahtar' | 'uye' | 'sonadmin' | 'appstore' | 'github' | 'jira' | 'trello' | 'gitlab' | 'mcp';
+export type SettingsErrorCode = 'yetki' | 'sayi' | 'anahtar' | 'uye' | 'sonadmin' | 'appstore' | 'github' | 'jira' | 'trello' | 'trellopano' | 'gitlab' | 'mcp';
 export class SettingsError extends Error {
   constructor(readonly code: SettingsErrorCode) {
     super(code);
