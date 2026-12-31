@@ -1,3 +1,6 @@
+import { and, eq } from 'drizzle-orm';
+import { db } from '../../db/client';
+import { connections } from '../../db/schema';
 import { SettingsError, isAdmin, type Admin } from '../teams';
 import { gitlabApi } from '../tools/gitlab';
 import { jsonRequest } from '../tools/http';
@@ -38,8 +41,14 @@ export async function finishTeamOAuth(admin: Admin, cookie: string | undefined, 
   if (flow.teamId !== admin.teamId || flow.userId !== admin.userId || !code) throw new SettingsError('izin');
   await requireAdmin(admin);
   const provider = flow.provider as TeamProvider;
-  const save = (secret: unknown, available: Resource[], extra: Record<string, unknown> = {}) =>
-    saveConnection(admin.teamId, provider, secret, { ...extra, available, [FIELD[provider]]: [] });
+  // İzin yenilenirken, yeni listede hâlâ bulunan eski seçimler korunur.
+  const previous = (await loadConnection<unknown, Record<string, any>>(admin.teamId, provider))?.config[FIELD[provider]] ?? [];
+  const before = new Set(previous.map((c: string | Resource) => (typeof c === 'string' ? c : c.id)));
+  const save = (secret: unknown, available: Resource[], extra: Record<string, unknown> = {}) => {
+    const kept = available.filter((r) => before.has(r.id));
+    const value = provider === 'trello' ? kept : kept.map((r) => r.id);
+    return saveConnection(admin.teamId, provider, secret, { ...extra, available, [FIELD[provider]]: value });
+  };
 
   try {
     if (provider === 'trello') {
@@ -76,5 +85,9 @@ export async function chooseResources(admin: Admin, provider: TeamProvider, ids:
   const chosen = ids.map((id) => available.find((r) => r.id === id));
   if (!conn || !chosen.length || chosen.some((c) => !c)) throw new SettingsError('secim');
   const value = provider === 'trello' ? (chosen as Resource[]) : (chosen as Resource[]).map((r) => r.id);
-  await saveConnection(admin.teamId, provider, conn.secret, { ...conn.config, [FIELD[provider]]: value });
+  // Yalnız ayar yazılır: anahtar bu sırada yenilenmiş olabilir.
+  await db
+    .update(connections)
+    .set({ config: { ...conn.config, [FIELD[provider]]: value } })
+    .where(and(eq(connections.teamId, admin.teamId), eq(connections.kind, provider)));
 }

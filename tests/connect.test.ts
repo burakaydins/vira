@@ -118,3 +118,34 @@ test('Raindrop: tek tık yine Slack koduyla onaylanır', async () => {
   expect(await saved.run({ query: '' } as never, ctx)).toContain('Kayıt');
   expect(calls.at(-1)!.auth).toBe('Bearer rd2');
 });
+
+const gitlabConnected = async (projects: string[]) => {
+  const { url, cookie } = await startTeamOAuth(boss, 'gitlab');
+  answers['POST https://gitlab.com/oauth/token'] = { access_token: 'a1', refresh_token: 'r1', expires_in: 7200 };
+  answers['GET https://gitlab.com/api/v4/projects'] = projects.map((p) => ({ path_with_namespace: p }));
+  await finishTeamOAuth(boss, cookie, stateOf(url), 'kod');
+};
+
+test('izin yenilenince hâlâ erişilebilen seçimler korunur', async () => {
+  await gitlabConnected(['ekip/app', 'ekip/eski']);
+  await chooseResources(boss, 'gitlab', ['ekip/app', 'ekip/eski']);
+  await gitlabConnected(['ekip/app', 'ekip/yeni']);
+  expect((await stored('gitlab')).config.projects).toEqual(['ekip/app']);
+});
+
+test('seçim kaydetmek anahtara dokunmaz (arada yenilenen anahtar ezilmesin)', async () => {
+  await gitlabConnected(['ekip/app']);
+  const before = (await stored('gitlab')).secret;
+  await chooseResources(boss, 'gitlab', ['ekip/app']);
+  expect((await stored('gitlab')).secret).toBe(before);
+});
+
+test('Raindrop yenilemesi reddedilirse anlaşılır hata döner', async () => {
+  const link = new URL(await personalLinkUrl('T1', 'U1')).searchParams.get('k')!;
+  const { url, cookie } = await startRaindrop(link);
+  answers['POST https://api.raindrop.io/v1/oauth/access_token'] = { access_token: 'rd1', refresh_token: 'rdr', expires_in: 1 };
+  await confirmPersonal('T1', 'U1', await finishRaindrop(cookie, stateOf(url), 'kod'));
+  answers = {};
+  const saved = (await readingProvider(ctx)).find((t) => t.name === 'reading_search')!;
+  await expect(saved.run({ query: '' } as never, ctx)).rejects.toThrow('yeniden bağla');
+});

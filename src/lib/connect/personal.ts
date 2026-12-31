@@ -3,6 +3,7 @@ import { and, eq, gt, lt, sql } from 'drizzle-orm';
 import { db } from '../../db/client';
 import { personalAccounts, sessions } from '../../db/schema';
 import { open, seal } from '../crypto';
+import { ToolError } from '../agent/tool';
 import { jsonRequest } from '../tools/http';
 import { redirectUri, stale, type Tokens } from './oauth-flow';
 import { refreshTokens } from './oauth-providers';
@@ -107,7 +108,9 @@ export async function raindropAccess(teamId: string, userId: string, personal: P
   const value = personal.raindrop!;
   if (typeof value === 'string') return value;
   if (!stale(value)) return value.access;
-  const next = await refreshTokens('raindrop', value, redirectUri('/baglan/raindrop/geri'));
+  const next = await refreshTokens('raindrop', value, redirectUri('/baglan/raindrop/geri')).catch(() => {
+    throw new ToolError('Raindrop bağlantısının süresi dolmuş; “okuma bağla” ile yeniden bağla.');
+  });
   await db
     .update(personalAccounts)
     .set({ secret: seal(JSON.stringify({ ...personal, raindrop: next }), `team:${teamId}:personal:${userId}`) })
