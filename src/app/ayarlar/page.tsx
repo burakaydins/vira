@@ -55,7 +55,7 @@ function OneClick({ kind, name, connection }: { kind: 'trello' | 'gitlab' | 'jir
         </form>
       )}
       {configured(kind) ? (
-        <p><a href={`/baglanti/${kind}`}>{connection ? `${name} izinlerini yenile` : `${name}: tek tıkla bağlan`}</a></p>
+        <a className={connection ? 'btn secondary stack' : 'btn stack'} href={`/baglanti/${kind}`}>{connection ? `${name} izinlerini yenile` : `${name}: tek tıkla bağlan`}</a>
       ) : (
         <p className="muted">Tek tıkla bağlanmak için sunucuyu kuran kişi {kind === 'trello' ? 'TRELLO_API_KEY' : `${kind.toUpperCase()}_CLIENT_ID ve ${kind.toUpperCase()}_CLIENT_SECRET`} ayarını ekler (README).</p>
       )}
@@ -84,11 +84,11 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <h1>Vira · {view.name}</h1>
+      <h1>{view.name}: ayarlar</h1>
       {ok && <p className="note" role="status">Kaydedildi.</p>}
       {hata && <p className="note" role="alert">{ERRORS[hata] ?? 'Kaydedilemedi.'}</p>}
 
-      <section>
+      <section className="ai">
         <h2>Yapay zekâ</h2>
         <p className="muted">Bu ay harcanan: {view.spentUsd.toFixed(2)} $ / {view.monthlyLimitUsd} $ (tahmini)</p>
         <form action={save}>
@@ -116,7 +116,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         </form>
       </section>
 
-      <section>
+      <section className="ai">
         <h2>Kullanım</h2>
         <p>Bu ay {activity.month.calls} model çağrısı, tahmini {activity.month.costUsd.toFixed(2)} $.</p>
         {activity.actions.length > 0 && (
@@ -128,30 +128,30 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             ))}
           </ul>
         )}
-        <p><a href="/ayarlar/disa-aktar">Verilerimizi indir (JSON)</a></p>
+        <a className="btn secondary" href="/ayarlar/disa-aktar">Verilerimizi indir (JSON)</a>
       </section>
 
       <section>
         <h2>GitHub</h2>
         {github ? (
           <form action={remove} className="row">
-            <span>Bağlı: {String(github.config.account)}</span>
+            <span className="status">Bağlı: {String(github.config.account)}</span>
             <input type="hidden" name="kind" value="github" />
-            <button>Bağlantıyı kaldır</button>
+            <button className="secondary">Bağlantıyı kaldır</button>
           </form>
         ) : (
           <p className="muted">Bağlı değil.</p>
         )}
-        <p><a href="/github/connect">{github ? 'Depo seçimini değiştir' : 'GitHub’ı bağla'}</a></p>
+        <a className={github ? 'btn secondary stack' : 'btn stack'} href="/github/connect">{github ? 'Depo seçimini değiştir' : 'GitHub’ı bağla'}</a>
       </section>
 
       <section>
         <h2>App Store Connect</h2>
         {appstore && (
           <form action={remove} className="row">
-            <span>Bağlı: anahtar {String(appstore.config.keyId)}</span>
+            <span className="status">Bağlı: anahtar {String(appstore.config.keyId)}</span>
             <input type="hidden" name="kind" value="appstore" />
-            <button>Bağlantıyı kaldır</button>
+            <button className="secondary">Bağlantıyı kaldır</button>
           </form>
         )}
         <form action={connectAppStore}>
@@ -169,9 +169,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <h2>Jira</h2>
         {view.connections.some((c) => c.kind === 'jira') && (
           <form action={remove} className="row">
-            <span>Bağlı: {String(view.connections.find((c) => c.kind === 'jira')!.config.site)}</span>
+            <span className="status">Bağlı: {String(view.connections.find((c) => c.kind === 'jira')!.config.site)}</span>
             <input type="hidden" name="kind" value="jira" />
-            <button>Bağlantıyı kaldır</button>
+            <button className="secondary">Bağlantıyı kaldır</button>
           </form>
         )}
         <OneClick kind="jira" name="Jira" connection={view.connections.find((c) => c.kind === 'jira')} />
@@ -191,9 +191,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <h2>Trello</h2>
         {view.connections.some((c) => c.kind === 'trello') && (
           <form action={remove} className="row">
-            <span>Bağlı: {(view.connections.find((c) => c.kind === 'trello')!.config.boards as { name: string }[]).map((b) => b.name).join(', ') || 'seçim bekliyor'}</span>
+            <span className="status">Bağlı: {(view.connections.find((c) => c.kind === 'trello')!.config.boards as { name: string }[]).map((b) => b.name).join(', ') || 'seçim bekliyor'}</span>
             <input type="hidden" name="kind" value="trello" />
-            <button>Bağlantıyı kaldır</button>
+            <button className="secondary">Bağlantıyı kaldır</button>
           </form>
         )}
         <OneClick kind="trello" name="Trello" connection={view.connections.find((c) => c.kind === 'trello')} />
@@ -212,9 +212,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <h2>GitLab.com</h2>
         {view.connections.some((c) => c.kind === 'gitlab') && (
           <form action={remove} className="row">
-            <span>Bağlı: {(view.connections.find((c) => c.kind === 'gitlab')!.config.projects as string[]).join(', ') || 'seçim bekliyor'}</span>
+            <span className="status">Bağlı: {(view.connections.find((c) => c.kind === 'gitlab')!.config.projects as string[]).join(', ') || 'seçim bekliyor'}</span>
             <input type="hidden" name="kind" value="gitlab" />
-            <button>Bağlantıyı kaldır</button>
+            <button className="secondary">Bağlantıyı kaldır</button>
           </form>
         )}
         <OneClick kind="gitlab" name="GitLab" connection={view.connections.find((c) => c.kind === 'gitlab')} />
@@ -246,17 +246,19 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             </form>
             <form action={dropMcp}>
               <input type="hidden" name="id" value={server.id} />
-              <button>{server.name} bağlantısını kaldır</button>
+              <button className="secondary">{server.name} bağlantısını kaldır</button>
             </form>
           </div>
         ))}
-        {PRESETS.filter(([name]) => !view.mcpServers.some((s) => s.name === name)).map(([name, url]) => (
-          <form key={name} action={addMcp} className="row">
-            <input type="hidden" name="name" value={name} />
-            <input type="hidden" name="url" value={url} />
-            <button>{name}: tek tıkla bağlan</button>
-          </form>
-        ))}
+        <div className="grid">
+          {PRESETS.filter(([name]) => !view.mcpServers.some((s) => s.name === name)).map(([name, url]) => (
+            <form key={name} action={addMcp}>
+              <input type="hidden" name="name" value={name} />
+              <input type="hidden" name="url" value={url} />
+              <button>{name} bağla</button>
+            </form>
+          ))}
+        </div>
         <form action={addMcp}>
           <label>Ad<input name="name" required maxLength={40} autoComplete="off" /></label>
           <label>Sunucu adresi (https)<input name="url" type="url" required autoComplete="off" /></label>
@@ -265,7 +267,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         </form>
       </section>
 
-      <section>
+      <section className="team">
         <h2>Üyeler</h2>
         {view.members.map((m) => (
           <form key={m.slackUserId} action={saveMember} className="row">
@@ -280,7 +282,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         </form>
       </section>
 
-      <section>
+      <section className="danger">
         <h2>Verileri sil</h2>
         <p className="muted">
           Ekibinin anahtarları, konuşma geçmişi ve ayarları kalıcı olarak silinir. Geri alınamaz. <a href="/gizlilik">Gizlilik</a>

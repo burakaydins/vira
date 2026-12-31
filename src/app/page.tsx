@@ -4,14 +4,14 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
   const { silindi } = await searchParams;
   return (
     <>
-      <h1>Vira</h1>
+      <h1>Sorun, iş ver, onayla</h1>
       {silindi && (
         <p className="note" role="status">
           Ekibinin verileri silindi. Vira’yı Slack’ten de kaldırabilirsin.
         </p>
       )}
       <p>Ekipler için Slack asistanı. Sohbet eder, GitHub’da ve ekip araçlarında iş yapar; dışarıya yazan her işi önce sorar.</p>
-      <p><a href="/slack/install">Slack’e ekle</a></p>
+      <p><a className="btn" href="/slack/install">Slack’e ekle</a></p>
       <p className="muted">Bu kurulum tek bir Slack alanına hizmet eder.</p>
       <p><a href="/gizlilik">Gizlilik</a></p>
     </>
