@@ -2,11 +2,13 @@ import type { Ctx, Tool, ToolProvider } from '../agent/tool';
 import { appStoreProvider } from './appstore';
 import { gitlabProvider } from './gitlab';
 import { jiraProvider } from './jira';
+import { mcpProvider } from './mcp';
 import { trelloProvider } from './trello';
+import { webProvider } from './web';
 import { githubProvider } from './github';
 import { codeTools } from './github-code';
 
-export const providers: ToolProvider[] = [githubProvider, codeTools, appStoreProvider, jiraProvider, trelloProvider, gitlabProvider];
+export const providers: ToolProvider[] = [githubProvider, codeTools, appStoreProvider, jiraProvider, trelloProvider, gitlabProvider, mcpProvider, webProvider];
 
 /** Liste ekipte herkese aynıdır (konu hafızası korunur); `allowed` kullanım anında denetlenir. */
 export async function toolsFor(ctx: Ctx, from: ToolProvider[] = providers): Promise<Tool[]> {

@@ -3,6 +3,7 @@
 import { redirect } from 'next/navigation';
 import { SettingsError, deleteTeam, disconnect, saveSettings, setMember, type Admin } from '../../lib/teams';
 import { saveAppStore } from '../../lib/connect/appstore';
+import { addMcpServer, removeMcpServer, setMcpReadOnly } from '../../lib/connect/mcp';
 import { connectGitlab, connectJira, connectTrello } from '../../lib/connect/trackers';
 import { currentAdmin } from '../../lib/web';
 
@@ -65,6 +66,16 @@ export async function addTrello(form: FormData) {
 }
 export async function addGitlab(form: FormData) {
   await run((admin) => connectGitlab(admin, { token: text(form, 'token'), projects: text(form, 'projects') }));
+}
+
+export async function addMcp(form: FormData) {
+  await run((admin) => addMcpServer(admin, { name: text(form, 'name'), url: text(form, 'url'), token: text(form, 'token') }));
+}
+export async function saveMcp(form: FormData) {
+  await run((admin) => setMcpReadOnly(admin, Number(form.get('id')), form.getAll('readOnly').map(String)));
+}
+export async function dropMcp(form: FormData) {
+  await run((admin) => removeMcpServer(admin, Number(form.get('id'))));
 }
 
 export async function removeTeam(form: FormData) {

@@ -2,7 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import Anthropic from '@anthropic-ai/sdk';
 import { and, desc, eq, gt, ne, sql } from 'drizzle-orm';
 import { db } from '../db/client';
-import { actions, connections, githubUsers, jobs, members, sessions, teams, threads, usage } from '../db/schema';
+import { actions, connections, githubUsers, jobs, mcpServers, members, sessions, teams, threads, usage } from '../db/schema';
 import { GEMINI_API } from './ai/gemini';
 import { monthSpend } from './ai/model';
 import { open, seal } from './crypto';
@@ -23,7 +23,7 @@ export type Settings = {
   monthlyLimitUsd: number;
 };
 
-export type SettingsErrorCode = 'yetki' | 'sayi' | 'anahtar' | 'uye' | 'sonadmin' | 'appstore' | 'github' | 'jira' | 'trello' | 'gitlab';
+export type SettingsErrorCode = 'yetki' | 'sayi' | 'anahtar' | 'uye' | 'sonadmin' | 'appstore' | 'github' | 'jira' | 'trello' | 'gitlab' | 'mcp';
 export class SettingsError extends Error {
   constructor(readonly code: SettingsErrorCode) {
     super(code);
@@ -224,6 +224,11 @@ export async function settingsView(admin: Admin) {
       .select({ kind: connections.kind, config: connections.config })
       .from(connections)
       .where(eq(connections.teamId, admin.teamId)),
+    mcpServers: await db
+      .select({ id: mcpServers.id, name: mcpServers.name, host: mcpServers.host, tools: mcpServers.tools })
+      .from(mcpServers)
+      .where(eq(mcpServers.teamId, admin.teamId))
+      .orderBy(mcpServers.id),
   };
 }
 
@@ -262,13 +267,14 @@ export async function exportData(admin: Admin) {
     actions: await db.select().from(actions).where(eq(actions.teamId, id)),
     usage: await db.select().from(usage).where(eq(usage.teamId, id)),
     connections: await db.select({ kind: connections.kind, config: connections.config }).from(connections).where(eq(connections.teamId, id)),
+    mcpServers: await db.select({ name: mcpServers.name, host: mcpServers.host, tools: mcpServers.tools }).from(mcpServers).where(eq(mcpServers.teamId, id)),
   };
 }
 
 /** Ekibin her şeyini siler (yönetici isteği ya da Slack'ten kaldırma). */
 export async function purgeTeam(teamId: string): Promise<void> {
   await db.transaction(async (tx) => {
-    for (const t of [members, jobs, threads, actions, usage, sessions, connections, githubUsers])
+    for (const t of [members, jobs, threads, actions, usage, sessions, connections, githubUsers, mcpServers])
       await tx.delete(t).where(eq(t.teamId, teamId));
     await tx.delete(teams).where(eq(teams.id, teamId));
   });

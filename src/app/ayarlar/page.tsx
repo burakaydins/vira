@@ -1,6 +1,6 @@
 import { activityView, settingsView } from '../../lib/teams';
 import { currentAdmin } from '../../lib/web';
-import { addGitlab, addJira, addTrello, connectAppStore, remove, removeTeam, save, saveMember } from './actions';
+import { addGitlab, addJira, addMcp, addTrello, dropMcp, saveMcp, connectAppStore, remove, removeTeam, save, saveMember } from './actions';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,6 +16,7 @@ const ERRORS: Record<string, string> = {
   jira: 'Jira bağlanamadı: adresi, anahtarı ve proje anahtarlarını kontrol et.',
   trello: 'Trello bağlanamadı: anahtarları ve pano adlarını kontrol et.',
   gitlab: 'GitLab bağlanamadı: anahtarı ve proje yollarını kontrol et.',
+  mcp: 'MCP sunucusu eklenemedi: https adresini ve anahtarı kontrol et (en çok 40 araç).',
 };
 
 const STATUS: Record<string, string> = {
@@ -173,6 +174,36 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <label>Erişim anahtarı (api kapsamlı)<input name="token" type="password" required autoComplete="off" /></label>
           <label>Projeler (grup/proje, virgülle)<input name="projects" type="text" required autoComplete="off" /></label>
           <button>Bağla</button>
+        </form>
+      </section>
+
+      <section>
+        <h2>Dış bağlantılar (MCP)</h2>
+        <p>Araçlar varsayılan olarak her seferinde onay ister. Yalnız veri okuduğundan emin olduklarını işaretle.</p>
+        {view.mcpServers.map((server) => (
+          <div key={server.id}>
+            <form action={saveMcp}>
+              <p><b>{server.name}</b> ({server.host})</p>
+              <input type="hidden" name="id" value={server.id} />
+              {server.tools.map((t) => (
+                <label key={t.name} className="row">
+                  <input type="checkbox" name="readOnly" value={t.name} defaultChecked={t.readOnly} />
+                  {t.name}: yalnız okur, onaysız çalışsın
+                </label>
+              ))}
+              <button>Kaydet</button>
+            </form>
+            <form action={dropMcp}>
+              <input type="hidden" name="id" value={server.id} />
+              <button>{server.name} bağlantısını kaldır</button>
+            </form>
+          </div>
+        ))}
+        <form action={addMcp}>
+          <label>Ad<input name="name" required maxLength={40} autoComplete="off" /></label>
+          <label>Sunucu adresi (https)<input name="url" type="url" required autoComplete="off" /></label>
+          <label>Erişim anahtarı (isteğe bağlı)<input name="token" type="password" autoComplete="off" /></label>
+          <button>Ekle</button>
         </form>
       </section>
 

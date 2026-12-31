@@ -21,7 +21,7 @@ export default function Privacy() {
         ekibinin kendi anahtarıyla gönderilir. Saklama ve kullanım o sağlayıcının koşullarına bağlıdır. Gemini’nin
         ücretsiz katmanında gönderilen veriler Google tarafından ürün geliştirmede kullanılabilir.
       </p>
-      <p>Onayladığın işler GitHub, GitLab, Jira, Trello ya da App Store Connect’e gönderilir. Veriler satılmaz, reklam için kullanılmaz.</p>
+      <p>Onayladığın işler GitHub, GitLab, Jira, Trello ya da App Store Connect’e gönderilir. Yöneticinin eklediği dış (MCP) bağlantılara, o araç çağrılırken gereken bilgiler gönderilir. Web araması istendiğinde arama metni yapay zekâ sağlayıcısına gider. Veriler satılmaz, reklam için kullanılmaz.</p>
       <h2>Ne kadar saklanır</h2>
       <ul>
         <li>Mesaj kuyruğu ve onay kayıtları 30 gün sonra silinir.</li>

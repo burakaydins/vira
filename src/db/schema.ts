@@ -1,4 +1,4 @@
-import {
+import { uniqueIndex,
   boolean,
   index,
   integer,
@@ -132,6 +132,22 @@ export const githubUsers = pgTable(
     expiresAt: at('expires_at'),
   },
   (t) => [primaryKey({ columns: [t.teamId, t.slackUserId] })],
+);
+
+/** Yöneticinin eklediği MCP sunucuları. Adres ve anahtar `secret` içinde şifreli. */
+export const mcpServers = pgTable(
+  'mcp_servers',
+  {
+    id: serial('id').primaryKey(),
+    teamId: text('team_id').notNull(),
+    name: text('name').notNull(),
+    host: text('host').notNull(),
+    secret: text('secret').notNull(),
+    tools: jsonb('tools')
+      .$type<{ name: string; description: string; inputSchema: Record<string, unknown>; readOnly: boolean }[]>()
+      .notNull(),
+  },
+  (t) => [uniqueIndex('mcp_team_name').on(t.teamId, t.name)],
 );
 
 /** Bu kurulumun GitHub uygulaması (tek satır). Gizli alanlar şifreli. */

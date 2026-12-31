@@ -8,6 +8,8 @@ export type Tool<I = any> = {
   description: string;
   kind: 'read' | 'write';
   schema: z.ZodType<I>;
+  /** Dışarıdan gelen araçlarda modele gösterilen JSON şeması; yoksa `schema`'dan üretilir. */
+  inputSchema?: Record<string, unknown>;
   allowed?: (ctx: Ctx) => Promise<boolean>;
   /** Yazma araçlarında zorunlu: onay kartında görünen metin. */
   preview?: (input: I, ctx: Ctx) => Promise<string>;
@@ -20,7 +22,7 @@ export type ToolProvider = (ctx: Ctx) => Promise<Tool[]>;
 export class ToolError extends Error {}
 
 export function toApiTool(t: Tool): Anthropic.Beta.BetaTool {
-  const schema = z.toJSONSchema(t.schema) as Record<string, unknown>;
+  const schema = { ...(t.inputSchema ?? (z.toJSONSchema(t.schema) as Record<string, unknown>)) };
   delete schema.$schema;
   return {
     name: t.name,
