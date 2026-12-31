@@ -49,11 +49,6 @@ TypeScript, Next.js, PostgreSQL (drizzle), Docker Compose. Testler: Vitest.
 - **Slack istekleri** imza ve zaman damgasıyla doğrulanır.
 - **Her sorgu ekibe göre filtrelenir.** Kişisel okuma listeleri yalnız sahibine ve özel mesajda açılır.
 
-## Ne denendi
-| Gerçek hesapla denendi | Yalnız otomatik testle (sahte yanıtlar) |
-| --- | --- |
-| Slack sohbeti (Gemini), GitHub okuma, issue, commit, PR, birleştirme, hatırlatma | Claude, App Store Connect, Jira, Trello, GitLab, Raindrop, Feedbin, tek tıkla bağlanma, MCP izin akışı |
-
 ## Gerekenler
 - Docker
 - Herkese açık bir HTTPS adresi (denemede tünel, ör. `cloudflared tunnel --url http://localhost:3000`)
