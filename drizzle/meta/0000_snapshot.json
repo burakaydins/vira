@@ -1,5 +1,5 @@
 {
-  "id": "62d3f03d-c5d7-431c-aaeb-7f1dfda40ecc",
+  "id": "ee7ecfd7-f200-4942-910b-aced719c6858",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -406,10 +406,10 @@
         },
         "messages": {
           "name": "messages",
-          "type": "jsonb",
+          "type": "json",
           "primaryKey": false,
           "notNull": true,
-          "default": "'[]'::jsonb"
+          "default": "'[]'::json"
         },
         "notes": {
           "name": "notes",

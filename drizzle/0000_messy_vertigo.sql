@@ -64,7 +64,7 @@ CREATE TABLE "threads" (
 	"team_id" text NOT NULL,
 	"thread_key" text NOT NULL,
 	"fingerprint" text DEFAULT '' NOT NULL,
-	"messages" jsonb DEFAULT '[]'::jsonb NOT NULL,
+	"messages" json DEFAULT '[]'::json NOT NULL,
 	"notes" jsonb DEFAULT '[]'::jsonb NOT NULL,
 	CONSTRAINT "threads_team_id_thread_key_pk" PRIMARY KEY("team_id","thread_key")
 );
