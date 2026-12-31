@@ -14,7 +14,7 @@ export const webProvider: ToolProvider = async () => [
         return await searchWeb(ctx.teamId, query);
       } catch (e) {
         if (e instanceof BudgetError) throw new ToolError('Harcama sınırı doldu.');
-        if (e instanceof RateError) throw new ToolError('Arama servisi şu an yoğun.');
+        if (e instanceof RateError) throw new ToolError('Web araması yapılamadı: yapay zekâ anahtarının arama kotası yok ya da doldu.');
         if (e instanceof NoKeyError || e instanceof BadKeyError) throw new ToolError('Yapay zekâ anahtarı geçersiz.');
         throw e;
       }
