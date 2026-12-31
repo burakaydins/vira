@@ -2,7 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import Anthropic from '@anthropic-ai/sdk';
 import { and, desc, eq, gt, ne, sql } from 'drizzle-orm';
 import { db } from '../db/client';
-import { actions, connections, githubUsers, jobs, mcpServers, members, sessions, teams, threads, usage } from '../db/schema';
+import { actions, connections, githubUsers, jobs, mcpServers, members, personalAccounts, sessions, teams, threads, usage } from '../db/schema';
 import { GEMINI_API } from './ai/gemini';
 import { monthSpend } from './ai/model';
 import { open, seal } from './crypto';
@@ -274,7 +274,7 @@ export async function exportData(admin: Admin) {
 /** Ekibin her şeyini siler (yönetici isteği ya da Slack'ten kaldırma). */
 export async function purgeTeam(teamId: string): Promise<void> {
   await db.transaction(async (tx) => {
-    for (const t of [members, jobs, threads, actions, usage, sessions, connections, githubUsers, mcpServers])
+    for (const t of [members, jobs, threads, actions, usage, sessions, connections, githubUsers, mcpServers, personalAccounts])
       await tx.delete(t).where(eq(t.teamId, teamId));
     await tx.delete(teams).where(eq(teams.id, teamId));
   });

@@ -83,3 +83,13 @@ Vira yalnız `vira/…` dallarına yazar, kod çalıştırmaz, CI ve derleme dos
 
 1. Her kişi Vira'ya özelden `github bağla` yazar, bağlantıdan yetki verir ve sayfadaki kodu geri yazar. Kendi yazma yetkisi olmayan depoda değişiklik yaptıramaz.
 2. Daha önce kurulmuş GitHub uygulamasında izinleri yükselt: **Contents** ve **Pull requests**: okuma-yazma, **Checks**: okuma. Ardından kurulumdaki izin isteğini kabul et.
+
+## Diğer özellikler
+
+- **Jira, Trello, GitLab.com:** ayar sayfasından anahtar ve izin verilen proje/pano adlarıyla bağlanır.
+- **MCP:** https adresli sunucular eklenir; araçları, yönetici "yalnız okur" demedikçe onay ister.
+- **Web araması:** ekibin yapay zekâ anahtarıyla yapılır.
+- **Zamanlı görevler:** "yarın 9'da hatırlat", "her sabah açık işleri özetle". Saat dilimi `TIMEZONE_OFFSET` (varsayılan `+03:00`).
+- **Okuma listeleri:** özelden `okuma bağla` (Feedbin, Raindrop); silmek için `okuma kaldır`.
+- İsteğe bağlı `SLACK_TEAM_ID`: yalnız o Slack alanı kurulabilir.
+- Slack uygulamasında `channels:history` ve `groups:history` izinleri konudaki önceki mesajları okumak içindir; eski kurulumda uygulamayı yeniden kurman gerekir.

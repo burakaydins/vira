@@ -43,6 +43,13 @@
       "when": 1798714615840,
       "tag": "0005_nebulous_eternity",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798714777824,
+      "tag": "0006_simple_robbie_robertson",
+      "breakpoints": true
     }
   ]
 }

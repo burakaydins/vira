@@ -14,6 +14,7 @@ export default function Privacy() {
         <li>Vira’nın senin isteğinle okuduğu kod, issue, yorum ve çökme kayıtları (geçmişin parçası olarak).</li>
         <li>Slack, yapay zekâ, GitHub, App Store Connect, Jira, Trello ve GitLab anahtarları; şifrelenmiş olarak.</li>
         <li>Tahmini harcama kayıtları.</li>
+        <li>Kurduğun hatırlatmalar; bağlarsan kendi Feedbin/Raindrop bilgilerin (şifrelenmiş) ve GitHub kullanıcı adın.</li>
       </ul>
       <h2>Kime gönderilir</h2>
       <p>

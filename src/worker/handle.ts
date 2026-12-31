@@ -10,6 +10,8 @@ import { createLoginLink, isAdmin } from '../lib/teams';
 import { toolsFor } from '../lib/tools';
 import { confirmGithubUser, githubLinkUrl } from '../lib/connect/github-user';
 import { watchChecks } from './watch';
+import { remind } from './remind';
+import { confirmPersonal, forgetPersonal, personalLinkUrl } from '../lib/connect/personal';
 
 export type Deps = {
   slack: (teamId: string) => SlackApi;
@@ -71,6 +73,20 @@ async function answer(job: Job, p: MessagePayload, deps: Deps): Promise<Answer> 
         `GitHub hesabını bağlamak için (15 dakika): ${await githubLinkUrl(job.teamId, p.user)}\nSayfa sana bir kod gösterecek; onu bana "github 123456" biçiminde yaz.`,
       );
     }
+    if (command === 'okuma bağla') {
+      return done(
+        `Feedbin ve Raindrop hesabını bağlamak için (15 dakika): ${await personalLinkUrl(job.teamId, p.user)}\nSayfa sana bir kod gösterecek; onu bana "okuma 123456" biçiminde yaz.`,
+      );
+    }
+    if (command === 'okuma kaldır') {
+      await forgetPersonal(job.teamId, p.user);
+      return done('Okuma hesapların silindi.');
+    }
+    const reading = /^okuma (\d{6})$/.exec(command)?.[1];
+    if (reading) {
+      const ok = await confirmPersonal(job.teamId, p.user, reading);
+      return done(ok ? 'Okuma hesabın bağlandı.' : 'Kod yanlış ya da süresi dolmuş. "okuma bağla" ile yeniden dene.');
+    }
     const code = /^github (\d{6})$/.exec(command)?.[1];
     if (code) {
       const login = await confirmGithubUser(job.teamId, p.user, code);
@@ -114,6 +130,8 @@ export async function handleJob(job: Job, deps: Deps): Promise<void> {
     if (job.kind === 'action') {
       await execute((job.payload as { actionId: string }).actionId, job.teamId, deps);
       await finish(job.id, 'done');
+    } else if (job.kind === 'reminder') {
+      await remind(job, deps);
     } else if (job.kind === 'watch') {
       await watchChecks(job, deps);
     } else {
