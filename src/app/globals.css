@@ -1,67 +1,69 @@
-/* Renkler Vira'nın balinasından: derin deniz, okyanus, köpük. Her bölüm konusuna göre renk alır. */
+/* Düz renk, ince çizgi, sade ölçüler. Renkler Vira'nın balinasından; bölümün rengi konusunu söyler. */
 :root {
   color-scheme: light dark;
-  --sea: #0b3b5c; --ocean: #0e6ba8; --teal: #0b7f79; --violet: #6552c8; --coral: #c8432f;
-  --bg: #e8f4fa; --card: #ffffff; --ink: #12283a; --soft: #51697b; --line: #cfe0ea;
+  --sea: #0b3b5c; --ocean: #0e6ba8; --teal: #0a6f6a; --violet: #574ab0; --coral: #b23a29;
+  --bg: #fff; --ink: #14232f; --soft: #576a78; --line: #dde5ea; --field: #aebdc8;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --bg: #081a27; --card: #0f2636; --ink: #e7f2f8; --soft: #a3bccc; --line: #24455c; }
+  :root { --bg: #0c1a24; --ink: #e6eef3; --soft: #9db1bf; --line: #223745; --field: #45606f; }
 }
 * { box-sizing: border-box; }
-body { margin: 0; font: 16px/1.55 system-ui, sans-serif; background: var(--bg); color: var(--ink); }
-h1, h2, .brand { font-family: ui-rounded, 'SF Pro Rounded', 'Nunito', system-ui, sans-serif; line-height: 1.25; }
+body { margin: 0; font: 15px/1.55 system-ui, sans-serif; background: var(--bg); color: var(--ink); }
 
-.sea { background: linear-gradient(160deg, var(--sea), var(--ocean)); color: #fff; }
-.sea > a { display: flex; align-items: center; gap: .9rem; max-width: 42rem; margin: 0 auto; padding: 1.25rem 1rem .5rem; color: inherit; text-decoration: none; }
-.sea img { width: 68px; height: 68px; border-radius: 20px; }
-.brand { display: block; font-size: 1.9rem; font-weight: 800; }
-.sea small { display: block; color: #cdeaf7; font-size: .95rem; }
-.sea svg { display: block; width: 100%; height: 28px; fill: var(--bg); }
+.bar { background: var(--sea); }
+.bar a { display: flex; align-items: center; gap: .6rem; max-width: 52rem; margin: 0 auto; padding: .7rem 1.25rem; color: #fff; text-decoration: none; font-weight: 700; font-size: 1.05rem; }
+.bar img { width: 34px; height: 34px; border-radius: 8px; }
 
-main { max-width: 42rem; margin: 0 auto; padding: 1rem 1rem 4rem; }
-h1 { font-size: 1.6rem; margin: .25rem 0 1.25rem; }
-h2 { font-size: 1.2rem; margin: 0 0 .85rem; color: var(--tone, var(--ocean)); }
-p { margin: 0 0 .9rem; }
-section { --tone: var(--ocean); background: var(--card); border: 1px solid var(--line); border-top: 6px solid var(--tone); border-radius: 16px; padding: 1.35rem; margin-bottom: 1.25rem; }
+main { max-width: 52rem; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+h1 { font-size: 1.5rem; line-height: 1.25; margin: 0 0 1.5rem; }
+h2 { font-size: 1rem; line-height: 1.3; margin: 0 0 1rem; padding-left: .65rem; border-left: 4px solid var(--tone, var(--ocean)); }
+p { margin: 0 0 .85rem; max-width: 36rem; }
+
+/* Geniş ekranda başlık solda, ayarlar sağda. */
+section { --tone: var(--ocean); border-top: 1px solid var(--line); padding: 1.75rem 0; }
 section.ai { --tone: var(--teal); }
 section.team { --tone: var(--violet); }
 section.danger { --tone: var(--coral); }
+@media (min-width: 46rem) {
+  section { display: grid; grid-template-columns: 12rem minmax(0, 1fr); column-gap: 2rem; }
+  section > * { grid-column: 2; }
+  section > h2 { grid-column: 1; grid-row: 1 / span 20; align-self: start; }
+}
 
-label { display: block; font-size: .9rem; font-weight: 600; margin-bottom: .85rem; }
-label.check { display: flex; gap: .65rem; align-items: center; min-height: 40px; margin: 0; font-weight: 400; }
+label { display: block; font-size: .875rem; font-weight: 600; margin-bottom: .85rem; max-width: 26rem; }
+label.check { display: flex; gap: .55rem; align-items: center; min-height: 34px; margin: 0; font-weight: 400; }
 input:not([type='checkbox']), textarea, select {
-  display: block; width: 100%; margin-top: .3rem; padding: .65rem .8rem; font: inherit; font-weight: 400;
-  border: 1.5px solid var(--line); border-radius: 12px; background: var(--card); color: inherit;
+  display: block; width: 100%; margin-top: .3rem; padding: .5rem .65rem; font: inherit; font-weight: 400;
+  border: 1px solid var(--field); border-radius: 5px; background: var(--bg); color: inherit;
 }
-input[type='checkbox'] { width: 1.2rem; height: 1.2rem; accent-color: var(--tone, var(--ocean)); }
+input[type='checkbox'] { width: 1rem; height: 1rem; accent-color: var(--tone, var(--ocean)); }
 
-/* Bütün düğmeler aynı ölçüde: tam genişlik, aynı yükseklik. */
+/* Bütün düğmeler aynı ölçüde. */
 button, .btn, summary {
-  display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; padding: .5rem 1rem;
-  font: inherit; font-weight: 700; text-align: center; text-decoration: none; cursor: pointer;
-  border: 2px solid var(--tone, var(--ocean)); border-radius: 12px; background: var(--tone, var(--ocean)); color: #fff;
+  display: inline-flex; align-items: center; justify-content: center; width: 15rem; max-width: 100%; min-height: 40px; padding: .35rem .8rem;
+  font: inherit; font-weight: 600; line-height: 1.25; text-align: center; text-decoration: none; cursor: pointer;
+  border: 1px solid var(--tone, var(--ocean)); border-radius: 5px; background: var(--tone, var(--ocean)); color: #fff;
 }
+@media (max-width: 30rem) { button, .btn, summary { width: 100%; min-height: 44px; } }
 button:hover, .btn:hover { filter: brightness(1.12); }
-button.secondary, .btn.secondary, summary { background: transparent; color: var(--tone, var(--ocean)); }
+button.secondary, .btn.secondary, summary { background: transparent; color: var(--ink); border-color: var(--field); }
 summary { list-style: none; }
 summary::-webkit-details-marker { display: none; }
+details { margin-top: .75rem; }
 details[open] summary { margin-bottom: 1rem; }
-@media (prefers-color-scheme: dark) {
-  h2 { color: color-mix(in srgb, var(--tone, var(--ocean)) 55%, white); }
-  button.secondary, .btn.secondary, summary { color: color-mix(in srgb, var(--tone, var(--ocean)) 45%, white); }
-}
-:focus-visible { outline: 3px solid var(--tone, var(--ocean)); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--tone, var(--ocean)); outline-offset: 2px; }
 
-form + form, form + .btn, .btn + details, button + button, p + details, .stack { margin-top: .75rem; }
-.grid { margin-top: 1rem; }
-.grid + form { margin-top: 1rem; }
-.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .75rem; }
+form + form, .stack { margin-top: .75rem; }
+a.stack { margin-right: .5rem; }
+.grid { display: flex; flex-direction: column; align-items: flex-start; gap: .75rem; margin-top: .75rem; }
+.grid:empty { display: none; }
+.grid + form { margin-top: 1.25rem; }
 .grid form { margin: 0; }
-.row { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; align-items: center; padding: .5rem 0; }
-.row button { margin-top: .4rem; }
-.row code { flex-basis: 100%; }
-.status { background: color-mix(in srgb, var(--tone, var(--ocean)) 12%, transparent); border-radius: 12px; padding: .7rem .9rem; font-weight: 600; overflow-wrap: anywhere; }
-.muted { color: var(--soft); font-size: .9rem; }
-.note { background: var(--card); border: 2px solid var(--teal); border-radius: 12px; padding: .85rem 1rem; }
-.note[role='alert'] { border-color: var(--coral); }
-a { color: color-mix(in srgb, var(--ocean) 60%, var(--ink)); }
+@media (max-width: 30rem) { .grid form { width: 100%; } }
+label.check + button { margin-top: .6rem; }
+.row { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; align-items: center; margin-bottom: .75rem; }
+.status { overflow-wrap: anywhere; }
+.muted { color: var(--soft); font-size: .875rem; }
+.note { border-left: 4px solid var(--teal); background: color-mix(in srgb, var(--teal) 9%, transparent); padding: .7rem .9rem; }
+.note[role='alert'] { border-color: var(--coral); background: color-mix(in srgb, var(--coral) 9%, transparent); }
+a { color: color-mix(in srgb, var(--ocean) 65%, var(--ink)); }

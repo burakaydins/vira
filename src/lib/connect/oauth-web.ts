@@ -18,12 +18,12 @@ export const redirectTo = (location: string, cookie?: string) => {
 /** Uygulama dışı küçük sayfalar (izin dönüşü, okuma listeleri) için aynı görünüm. */
 export const STYLE = `<style>
 :root{color-scheme:light dark}
-body{font:16px/1.55 system-ui,sans-serif;max-width:32rem;margin:0 auto;padding:2rem 1rem;background:#e8f4fa;color:#12283a;border-top:10px solid #0e6ba8}
-h1{color:#0e6ba8}label{font-weight:600}
-input{box-sizing:border-box;margin-top:.3rem;padding:.65rem .8rem;font:inherit;border:1.5px solid #cfe0ea;border-radius:12px}
-button,.btn{box-sizing:border-box;display:block;width:100%;padding:.8rem 1rem;font:inherit;font-weight:700;text-align:center;text-decoration:none;border:0;border-radius:12px;background:#0e6ba8;color:#fff;cursor:pointer}
+body{font:16px/1.55 system-ui,sans-serif;max-width:32rem;margin:0 auto;padding:2rem 1rem;background:#e8f4fa;color:#12283a;border-top:6px solid #0b3b5c}
+h1{font-size:1.4rem}label{font-weight:600}
+input{box-sizing:border-box;margin-top:.3rem;padding:.65rem .8rem;font:inherit;border:1.5px solid #cfe0ea;border-radius:5px}
+button,.btn{box-sizing:border-box;display:block;width:100%;padding:.8rem 1rem;font:inherit;font-weight:700;text-align:center;text-decoration:none;border:0;border-radius:5px;background:#0e6ba8;color:#fff;cursor:pointer}
 code{color:#0b7f79}
-@media(prefers-color-scheme:dark){body{background:#081a27;color:#e7f2f8}h1{color:#8fd0f0}code{color:#6fd6cf}}
+@media(prefers-color-scheme:dark){body{background:#081a27;color:#e7f2f8}code{color:#6fd6cf}}
 </style>`;
 
 export const html = (body: string, status = 200, cookie?: string) => {

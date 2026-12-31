@@ -4,7 +4,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
   const { silindi } = await searchParams;
   return (
     <>
-      <h1>Sorun, iş ver, onayla</h1>
+      <h1>Vira’yı Slack alanına ekle</h1>
       {silindi && (
         <p className="note" role="status">
           Ekibinin verileri silindi. Vira’yı Slack’ten de kaldırabilirsin.
