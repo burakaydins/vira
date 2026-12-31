@@ -6,7 +6,7 @@ export type NewJob = {
   teamId: string;
   threadKey: string;
   dedupeKey: string;
-  kind: 'message' | 'action';
+  kind: 'message' | 'action' | 'watch';
   payload: unknown;
 };
 export type Job = NewJob & { id: number; attempts: number };

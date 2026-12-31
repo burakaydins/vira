@@ -76,3 +76,10 @@ npm run worker
 npm test && npm run typecheck
 ```
 Testler `vira_test` veritabanını silip kurar.
+
+## Kod yazdırma
+
+Vira yalnız `vira/…` dallarına yazar, kod çalıştırmaz, CI ve derleme dosyalarına dokunmaz; her commit, PR ve birleştirme onayla olur.
+
+1. Her kişi Vira'ya özelden `github bağla` yazar, bağlantıdan yetki verir ve sayfadaki kodu geri yazar. Kendi yazma yetkisi olmayan depoda değişiklik yaptıramaz.
+2. Daha önce kurulmuş GitHub uygulamasında izinleri yükselt: **Contents** ve **Pull requests**: okuma-yazma, **Checks**: okuma. Ardından kurulumdaki izin isteğini kabul et.

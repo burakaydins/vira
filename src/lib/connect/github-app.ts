@@ -44,7 +44,9 @@ export function appManifest(publicUrl: string) {
     callback_urls: [`${publicUrl}/github/callback`],
     public: false,
     request_oauth_on_install: true,
-    default_permissions: { contents: 'read', issues: 'write', metadata: 'read', members: 'read' },
+    default_permissions: {
+      contents: 'write', pull_requests: 'write', checks: 'read', issues: 'write', metadata: 'read', members: 'read',
+    },
   };
 }
 

@@ -47,7 +47,7 @@ export const jobs = pgTable(
     teamId: text('team_id').notNull(),
     threadKey: text('thread_key').notNull(),
     dedupeKey: text('dedupe_key').notNull().unique(),
-    kind: text('kind', { enum: ['message', 'action'] }).notNull(),
+    kind: text('kind', { enum: ['message', 'action', 'watch'] }).notNull(),
     payload: jsonb('payload').notNull(),
     status: text('status', { enum: ['queued', 'running', 'done', 'failed'] })
       .notNull()
@@ -104,7 +104,7 @@ export const sessions = pgTable('sessions', {
   hash: text('hash').primaryKey(),
   teamId: text('team_id').notNull(),
   slackUserId: text('slack_user_id').notNull(),
-  kind: text('kind', { enum: ['link', 'session'] }).notNull(),
+  kind: text('kind', { enum: ['link', 'session', 'ghlink'] }).notNull(),
   expiresAt: at('expires_at').notNull(),
 });
 
@@ -117,6 +117,21 @@ export const connections = pgTable(
     config: jsonb('config').$type<Record<string, unknown>>().notNull().default({}),
   },
   (t) => [primaryKey({ columns: [t.teamId, t.kind] })],
+);
+
+/** Slack kişisi ↔ GitHub kullanıcısı. `verified` olmadan hiçbir yetki vermez. */
+export const githubUsers = pgTable(
+  'github_users',
+  {
+    teamId: text('team_id').notNull(),
+    slackUserId: text('slack_user_id').notNull(),
+    login: text('login').notNull(),
+    verified: boolean('verified').notNull().default(false),
+    codeHash: text('code_hash'),
+    attempts: integer('attempts').notNull().default(0),
+    expiresAt: at('expires_at'),
+  },
+  (t) => [primaryKey({ columns: [t.teamId, t.slackUserId] })],
 );
 
 /** Bu kurulumun GitHub uygulaması (tek satır). Gizli alanlar şifreli. */

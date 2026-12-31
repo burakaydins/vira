@@ -32,7 +32,7 @@ test('manifest en dar izinleri ister ve herkese kapalıdır', () => {
     request_oauth_on_install: true,
     redirect_url: 'https://vira.test/github/setup/callback',
     callback_urls: ['https://vira.test/github/callback'],
-    default_permissions: { contents: 'read', issues: 'write', metadata: 'read', members: 'read' },
+    default_permissions: { contents: 'write', pull_requests: 'write', checks: 'read', issues: 'write', metadata: 'read', members: 'read' },
   });
 });
 

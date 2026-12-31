@@ -1,42 +1,14 @@
-import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
-import { db } from '../../db/client';
-import { connections } from '../../db/schema';
 import { ToolError, type ToolProvider } from '../agent/tool';
-import { githubClient } from '../connect/github';
+import { filePath, repoAccess } from './github-repo';
 
 const MAX_FILE = 100_000;
 const repo = z.string().describe('sahip/ad');
 
 export const githubProvider: ToolProvider = async (ctx) => {
-  const [conn] = await db
-    .select()
-    .from(connections)
-    .where(and(eq(connections.teamId, ctx.teamId), eq(connections.kind, 'github')));
-  if (!conn) return [];
-  const installationId = Number(conn.config.installationId);
-  const client = () => githubClient(installationId);
-
-  async function repos(): Promise<string[]> {
-    const api = await client();
-    const out: string[] = [];
-    for (let page = 1; page <= 10; page++) {
-      const { repositories } = await api.get(`/installation/repositories?per_page=100&page=${page}`);
-      out.push(...repositories.map((r: { full_name: string }) => r.full_name));
-      if (repositories.length < 100) break;
-    }
-    return out;
-  }
-
-  /** Yalnız yöneticinin seçtiği depolar: kurulum anahtarı herkese açık depoları da okuyabilir. */
-  async function allowed(name: string): Promise<string> {
-    const parts = name.split('/');
-    if (parts.length !== 2 || parts.some((p) => !/^[\w.-]+$/.test(p) || p === '.' || p === '..'))
-      throw new ToolError('Depo adı "sahip/ad" biçiminde olmalı.');
-    const found = (await repos()).find((r) => r.toLowerCase() === name.toLowerCase());
-    if (!found) throw new ToolError('Bu depo Vira’ya açılmamış.');
-    return found;
-  }
+  const access = await repoAccess(ctx.teamId);
+  if (!access) return [];
+  const { client, repos, allowed } = access;
 
   const clean = (q: string) => q.replace(/(^|\s)-?(repo|org|user):\S+/gi, ' ').trim();
 
@@ -56,12 +28,11 @@ export const githubProvider: ToolProvider = async (ctx) => {
       kind: 'read',
       schema: z.object({ repo, path: z.string(), ref: z.string().optional() }),
       run: async ({ repo: name, path, ref }: { repo: string; path: string; ref?: string }) => {
-        const segments = path.split('/').filter(Boolean);
-        if (segments.some((s) => s === '.' || s === '..')) throw new ToolError('Dosya yolu geçersiz.');
+        const encoded = filePath(path);
         const full = await allowed(name);
         const query = ref ? `?ref=${encodeURIComponent(ref)}` : '';
         const data = await (await client()).get(
-          `/repos/${full}/contents/${segments.map(encodeURIComponent).join('/')}${query}`,
+          `/repos/${full}/contents/${encoded}${query}`,
         );
         if (Array.isArray(data))
           return data.map((e) => (e.type === 'dir' ? `${e.name}/` : e.name)).join('\n');

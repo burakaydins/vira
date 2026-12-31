@@ -8,6 +8,8 @@ import { SlackError, type SlackApi } from '../lib/slack/api';
 import type { MessagePayload } from '../lib/slack/events';
 import { createLoginLink, isAdmin } from '../lib/teams';
 import { toolsFor } from '../lib/tools';
+import { confirmGithubUser, githubLinkUrl } from '../lib/connect/github-user';
+import { watchChecks } from './watch';
 
 export type Deps = {
   slack: (teamId: string) => SlackApi;
@@ -62,6 +64,20 @@ async function answer(job: Job, p: MessagePayload, deps: Deps): Promise<Answer> 
     );
   }
 
+  if (p.channel.startsWith('D')) {
+    const command = p.text.toLocaleLowerCase('tr');
+    if (command === 'github bağla') {
+      return done(
+        `GitHub hesabını bağlamak için (15 dakika): ${await githubLinkUrl(job.teamId, p.user)}\nSayfa sana bir kod gösterecek; onu bana "github 123456" biçiminde yaz.`,
+      );
+    }
+    const code = /^github (\d{6})$/.exec(command)?.[1];
+    if (code) {
+      const login = await confirmGithubUser(job.teamId, p.user, code);
+      return done(login ? `GitHub hesabın bağlandı: ${login}` : 'Kod yanlış ya da süresi dolmuş. "github bağla" ile yeniden dene.');
+    }
+  }
+
   const api = deps.slack(job.teamId);
   await api.react(p.channel, p.ts, 'eyes').catch(() => {});
   try {
@@ -98,6 +114,8 @@ export async function handleJob(job: Job, deps: Deps): Promise<void> {
     if (job.kind === 'action') {
       await execute((job.payload as { actionId: string }).actionId, job.teamId, deps);
       await finish(job.id, 'done');
+    } else if (job.kind === 'watch') {
+      await watchChecks(job, deps);
     } else {
       await finish(job.id, await handleMessage(job, deps));
     }

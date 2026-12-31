@@ -1,8 +1,9 @@
 import type { Ctx, Tool, ToolProvider } from '../agent/tool';
 import { appStoreProvider } from './appstore';
 import { githubProvider } from './github';
+import { codeTools } from './github-code';
 
-export const providers: ToolProvider[] = [githubProvider, appStoreProvider];
+export const providers: ToolProvider[] = [githubProvider, codeTools, appStoreProvider];
 
 /** Liste ekipte herkese aynıdır (konu hafızası korunur); `allowed` kullanım anında denetlenir. */
 export async function toolsFor(ctx: Ctx, from: ToolProvider[] = providers): Promise<Tool[]> {

@@ -10,9 +10,15 @@ import { SettingsError, isAdmin, type Admin } from '../teams';
 
 const API = 'https://api.github.com';
 
-async function send(url: string, token: string, body?: unknown): Promise<any> {
+export class GithubError extends ToolError {
+  constructor(readonly status: number) {
+    super(`GitHub isteği reddetti (${status}).`);
+  }
+}
+
+async function send(url: string, token: string, body?: unknown, method = body === undefined ? 'GET' : 'POST'): Promise<any> {
   const res = await fetch(url, {
-    method: body === undefined ? 'GET' : 'POST',
+    method,
     headers: {
       authorization: `Bearer ${token}`,
       accept: 'application/vnd.github+json',
@@ -23,7 +29,7 @@ async function send(url: string, token: string, body?: unknown): Promise<any> {
     signal: AbortSignal.timeout(20_000),
   });
   // 4xx: GitHub işi yapmadı. 5xx ve ağ hatasında sonuç belli değil.
-  if (res.status >= 400 && res.status < 500) throw new ToolError(`GitHub isteği reddetti (${res.status}).`);
+  if (res.status >= 400 && res.status < 500) throw new GithubError(res.status);
   if (!res.ok) throw new Error(`github ${res.status}`);
   return res.json();
 }
@@ -47,6 +53,8 @@ export async function githubClient(installationId: number) {
   return {
     get: (path: string) => send(API + path, token),
     post: (path: string, body: unknown) => send(API + path, token, body),
+    put: (path: string, body: unknown) => send(API + path, token, body, 'PUT'),
+    patch: (path: string, body: unknown) => send(API + path, token, body, 'PATCH'),
   };
 }
 
