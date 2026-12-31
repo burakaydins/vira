@@ -1,0 +1,79 @@
+import Anthropic from '@anthropic-ai/sdk';
+import { and, eq, gte, sql } from 'drizzle-orm';
+import { db } from '../../db/client';
+import { teams, usage } from '../../db/schema';
+import { open } from '../crypto';
+import { costUsd } from './cost';
+
+export class NoKeyError extends Error {}
+export class BudgetError extends Error {}
+export class BadKeyError extends Error {}
+
+export type ModelRequest = {
+  system: string;
+  messages: Anthropic.Beta.BetaMessageParam[];
+  tools: Anthropic.Beta.BetaTool[];
+};
+export type ClientFactory = (apiKey: string) => Anthropic;
+
+const defaultClient: ClientFactory = (apiKey) =>
+  new Anthropic({ apiKey, authToken: null, baseURL: 'https://api.anthropic.com' });
+
+export async function monthSpend(teamId: string): Promise<number> {
+  const now = new Date();
+  const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+  const [row] = await db
+    .select({ total: sql<string>`coalesce(sum(${usage.costUsd}), 0)` })
+    .from(usage)
+    .where(and(eq(usage.teamId, teamId), gte(usage.createdAt, start)));
+  return Number(row.total);
+}
+
+/** Tüm model çağrıları buradan geçer: anahtar, harcama sınırı, kayıt. */
+export async function callModel(
+  teamId: string,
+  params: ModelRequest,
+  client: ClientFactory = defaultClient,
+): Promise<Anthropic.Beta.BetaMessage> {
+  const [team] = await db.select().from(teams).where(eq(teams.id, teamId));
+  if (!team?.anthropicKey) throw new NoKeyError();
+  if ((await monthSpend(teamId)) >= team.monthlyLimitUsd) throw new BudgetError();
+
+  const api = client(open(team.anthropicKey, `team:${teamId}:anthropic`));
+  const base = {
+    model: team.model,
+    max_tokens: 64000,
+    cache_control: { type: 'ephemeral' as const },
+    ...params,
+  };
+  const send = (extra: object) => api.beta.messages.stream({ ...base, ...extra }).finalMessage();
+
+  let message: Anthropic.Beta.BetaMessage;
+  try {
+    try {
+      message = await send({
+        thinking: { type: 'adaptive' },
+        output_config: { effort: 'medium' },
+        betas: ['server-side-fallback-2026-07-01'],
+        fallbacks: 'default',
+      });
+    } catch (e) {
+      // Ekibin seçtiği model bu alanları desteklemiyor olabilir.
+      if (!(e instanceof Anthropic.BadRequestError)) throw e;
+      message = await send({});
+    }
+  } catch (e) {
+    if (e instanceof Anthropic.AuthenticationError) throw new BadKeyError();
+    throw e;
+  }
+
+  await db.insert(usage).values({
+    teamId,
+    costUsd: costUsd(message.usage, {
+      input: team.inputUsdPerMTok,
+      output: team.outputUsdPerMTok,
+      cacheRead: team.cacheReadUsdPerMTok,
+    }),
+  });
+  return message;
+}
