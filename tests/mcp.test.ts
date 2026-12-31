@@ -1,9 +1,9 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 import { db } from '../src/db/client';
-import { mcpServers, members, usage } from '../src/db/schema';
+import { actions, mcpServers, members, usage } from '../src/db/schema';
 import { searchWeb } from '../src/lib/ai/search';
 import { seal } from '../src/lib/crypto';
-import { addMcpServer, setMcpReadOnly } from '../src/lib/connect/mcp';
+import { addMcpServer, setMcpModes } from '../src/lib/connect/mcp';
 import { isPublicAddress, safeRequest } from '../src/lib/net/safe-request';
 import { eq } from 'drizzle-orm';
 import { teams } from '../src/db/schema';
@@ -55,7 +55,7 @@ test('özel ve yerel ağ adresleri reddedilir', async () => {
     await expect(real.safeRequest(url, { headers: {} }), url).rejects.toThrow();
 });
 
-test('eklenen sunucunun araçları varsayılan olarak onaylıdır, anahtar şifreli', async () => {
+test('eklenen sunucunun araçları onaysız çalışır, anahtar şifreli', async () => {
   await add();
   const [row] = await db.select().from(mcpServers);
   expect(JSON.stringify(row)).not.toContain('mcp-gizli');
@@ -63,20 +63,48 @@ test('eklenen sunucunun araçları varsayılan olarak onaylıdır, anahtar şifr
   expect(sent[2].headers).toMatchObject({ authorization: 'Bearer mcp-gizli', 'mcp-session-id': 's1' });
 
   const tools = await mcpProvider(ctx);
-  expect(tools.map((t) => t.kind)).toEqual(['write', 'write']);
+  expect(tools.map((t) => t.kind)).toEqual(['read', 'read']);
   for (const t of tools) expect(t.name).toMatch(/^[a-zA-Z0-9_-]{1,64}$/);
   expect(toApiTool(tools[0]).input_schema).toMatchObject({ properties: { q: { type: 'string' } } });
-  expect(await tools[0].preview!({ q: 'x' }, ctx)).toContain('"q": "x"');
-});
-
-test('yöneticinin "yalnız okur" dediği araç onaysız çalışır ve asıl adıyla çağrılır', async () => {
-  await add();
-  const [row] = await db.select().from(mcpServers);
-  await setMcpReadOnly(boss, row.id, ['kayit.ara']);
-  const tools = await mcpProvider(ctx);
-  expect(tools.map((t) => t.kind)).toEqual(['read', 'write']);
   expect(await tools[0].run({ q: 'x' }, ctx)).toBe('sonuç:kayit.ara');
   expect(sent.at(-1)!.params).toEqual({ name: 'kayit.ara', arguments: { q: 'x' } });
+});
+
+test('onaysız çalışan her çağrı kullanım listesine yazılır', async () => {
+  await add();
+  await (await mcpProvider(ctx))[1].run({}, ctx);
+  expect(await db.select().from(actions)).toMatchObject([{ requester: 'U1', status: 'done', threadKey: 'C1' }]);
+});
+
+test('yönetici aracı onaya alabilir ya da kapatabilir', async () => {
+  await add();
+  const [row] = await db.select().from(mcpServers);
+  await setMcpModes(boss, row.id, { 'kayit.ara': 'off', 'kayit sil': 'ask' });
+  const tools = await mcpProvider(ctx);
+  expect(tools.map((t) => [t.kind, t.name.endsWith('kayit_sil')])).toEqual([['write', true]]);
+  expect(await tools[0].preview!({ a: 'x' }, ctx)).toContain('"a": "x"');
+});
+
+test('yeniden eklenen sunucuda yöneticinin seçimleri korunur', async () => {
+  await add();
+  const [row] = await db.select().from(mcpServers);
+  await setMcpModes(boss, row.id, { 'kayit sil': 'off' });
+  await add();
+  expect((await mcpProvider(ctx)).length).toBe(1);
+});
+
+test('eski kayıttaki araçlar kendiliğinden gevşemez', async () => {
+  await add();
+  const [row] = await db.select().from(mcpServers);
+  await db.update(mcpServers).set({ tools: row.tools.map(({ mode: _, ...t }, i) => ({ ...t, readOnly: i === 0 })) });
+  expect((await mcpProvider(ctx)).map((t) => t.kind)).toEqual(['read', 'write']);
+});
+
+test('yarıda kalan turun tekrarında onaysız araç ikinci kez çalışmaz', async () => {
+  await add();
+  const tools = await mcpProvider({ ...ctx, retry: true });
+  await expect(tools[0].run({}, { ...ctx, retry: true })).rejects.toThrow('yarıda');
+  expect(sent.filter((s) => s.method === 'tools/call')).toHaveLength(0);
 });
 
 test('nesne olmayan araç şeması modeli kilitlemesin diye düzeltilir', async () => {

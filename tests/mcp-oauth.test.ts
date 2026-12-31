@@ -64,7 +64,7 @@ test('MCP: tek tık; kayıt, izin, anahtar ve yenileme kendiliğinden', async ()
   expect(JSON.stringify(row)).not.toContain('yenile');
 
   const [tool] = await mcpProvider(ctx);
-  expect(tool.kind).toBe('write');
+  expect(tool.kind).toBe('read');
   expect(await tool.run({}, ctx)).toBe('tamam');
   expect(forms.at(-1)).toMatchObject({ grant_type: 'refresh_token', refresh_token: 'yenile' });
 });

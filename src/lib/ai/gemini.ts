@@ -1,10 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import type Anthropic from '@anthropic-ai/sdk';
-import { BadKeyError, RateError } from './errors';
+import { BadKeyError, RateError, RequestRejected } from './errors';
 import type { ModelRequest } from './model';
 
-/** İstek biçimi ya da saklanan geçmiş reddedildi. */
-export class GeminiRejected extends Error {}
+export { RequestRejected as GeminiRejected };
 
 export const GEMINI_API = 'https://generativelanguage.googleapis.com/v1beta';
 
@@ -89,7 +88,7 @@ export async function geminiMessage(
     if (res.status === 429 || res.status === 503) throw new RateError();
     if (res.status === 401 || res.status === 403 || error?.details?.some((d: any) => d.reason === 'API_KEY_INVALID'))
       throw new BadKeyError();
-    if (res.status === 400) throw new GeminiRejected();
+    if (res.status === 400) throw new RequestRejected();
     throw new Error(`gemini ${res.status}`);
   }
 

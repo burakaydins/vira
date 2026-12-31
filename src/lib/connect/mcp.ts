@@ -7,6 +7,10 @@ import { mcpConnect } from '../net/mcp-client';
 import { SettingsError, isAdmin, type Admin } from '../teams';
 
 const MAX_TOOLS = 40;
+const MODES = ['auto', 'ask', 'off'] as const;
+
+/** Modu olmayan eski kayıtlarda yalnız "okur" denmiş araçlar onaysızdır. */
+export const modeOf = (t: { readOnly: boolean; mode?: (typeof MODES)[number] }) => t.mode ?? (t.readOnly ? 'auto' : 'ask');
 const aad = (teamId: string) => `team:${teamId}:mcp`;
 
 async function requireAdmin(a: Admin) {
@@ -35,6 +39,12 @@ export async function addMcpServer(admin: Admin, f: { name: string; url: string;
   }
   if (!tools.length || tools.length > MAX_TOOLS) throw new SettingsError('mcp');
   // Adres de gizlidir: bazı hizmetler anahtarı adrese koyar.
+  // Yeniden bağlanınca yöneticinin araç seçimleri korunur.
+  const [old] = await db
+    .select({ tools: mcpServers.tools })
+    .from(mcpServers)
+    .where(and(eq(mcpServers.teamId, admin.teamId), eq(mcpServers.name, name)));
+  const chosen = new Map(old?.tools.map((t) => [t.name, modeOf(t)]));
   const row = {
     host,
     secret: sealMcp(admin.teamId, { url: f.url.trim(), token: f.token.trim(), oauth }),
@@ -42,6 +52,7 @@ export async function addMcpServer(admin: Admin, f: { name: string; url: string;
       ...t,
       inputSchema: t.inputSchema?.type === 'object' ? t.inputSchema : { type: 'object' },
       readOnly: false,
+      mode: chosen.get(t.name) ?? ('auto' as const),
     })),
   };
   await db
@@ -52,14 +63,15 @@ export async function addMcpServer(admin: Admin, f: { name: string; url: string;
 
 const mine = (teamId: string, id: number) => and(eq(mcpServers.teamId, teamId), eq(mcpServers.id, id));
 
-export async function setMcpReadOnly(admin: Admin, id: number, readOnly: string[]) {
+export async function setMcpModes(admin: Admin, id: number, modes: Record<string, string>) {
   await requireAdmin(admin);
   const [row] = await db.select().from(mcpServers).where(mine(admin.teamId, id));
   if (!row) return;
-  await db
-    .update(mcpServers)
-    .set({ tools: row.tools.map((t) => ({ ...t, readOnly: readOnly.includes(t.name) })) })
-    .where(mine(admin.teamId, id));
+  const tools = row.tools.map((t) => {
+    const mode = MODES.find((m) => m === modes[t.name]);
+    return mode ? { ...t, mode } : t;
+  });
+  await db.update(mcpServers).set({ tools }).where(mine(admin.teamId, id));
 }
 
 export async function removeMcpServer(admin: Admin, id: number) {

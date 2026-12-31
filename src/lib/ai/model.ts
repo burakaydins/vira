@@ -6,6 +6,7 @@ import { open } from '../crypto';
 import { costUsd } from './cost';
 import { BadKeyError, BudgetError, NoKeyError } from './errors';
 import { geminiMessage } from './gemini';
+import { OPENAI_API, openaiMessage } from './openai';
 
 export { BadKeyError, BudgetError, NoKeyError, RateError } from './errors';
 
@@ -18,6 +19,9 @@ export type ClientFactory = (apiKey: string) => Anthropic;
 
 const defaultClient: ClientFactory = (apiKey) =>
   new Anthropic({ apiKey, authToken: null, baseURL: 'https://api.anthropic.com' });
+
+export const sealedKey = (t: typeof teams.$inferSelect) =>
+  ({ anthropic: t.anthropicKey, gemini: t.geminiKey, openai: t.openaiKey })[t.provider];
 
 export async function monthSpend(teamId: string): Promise<number> {
   const now = new Date();
@@ -36,15 +40,17 @@ export async function callModel(
   client: ClientFactory = defaultClient,
 ): Promise<Anthropic.Beta.BetaMessage> {
   const [team] = await db.select().from(teams).where(eq(teams.id, teamId));
-  const gemini = team?.provider === 'gemini';
-  const sealed = gemini ? team.geminiKey : team?.anthropicKey;
+  const sealed = team && sealedKey(team);
   if (!team || !sealed) throw new NoKeyError();
   if ((await monthSpend(teamId)) >= team.monthlyLimitUsd) throw new BudgetError();
 
   const apiKey = open(sealed, `team:${teamId}:${team.provider}`);
-  const message = gemini
-    ? await geminiMessage(apiKey, team.model, params)
-    : await claudeMessage(client(apiKey), team.model, params);
+  const message =
+    team.provider === 'gemini'
+      ? await geminiMessage(apiKey, team.model, params)
+      : team.provider === 'openai'
+        ? ((await openaiMessage(team.apiBaseUrl || OPENAI_API, apiKey, team.model, params)) as unknown as Anthropic.Beta.BetaMessage)
+        : await claudeMessage(client(apiKey), team.model, params);
 
   await db.insert(usage).values({
     teamId,

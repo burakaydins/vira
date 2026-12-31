@@ -20,8 +20,10 @@ export const teams = pgTable('teams', {
   name: text('name').notNull(),
   botToken: text('bot_token').notNull(),
   anthropicKey: text('anthropic_key'),
-  provider: text('provider', { enum: ['anthropic', 'gemini'] }).notNull().default('anthropic'),
+  provider: text('provider', { enum: ['anthropic', 'gemini', 'openai'] }).notNull().default('anthropic'),
   geminiKey: text('gemini_key'),
+  openaiKey: text('openai_key'),
+  apiBaseUrl: text('api_base_url'),
   model: text('model').notNull(),
   inputUsdPerMTok: money('input_usd_per_mtok').notNull(),
   outputUsdPerMTok: money('output_usd_per_mtok').notNull(),
@@ -144,7 +146,7 @@ export const mcpServers = pgTable(
     host: text('host').notNull(),
     secret: text('secret').notNull(),
     tools: jsonb('tools')
-      .$type<{ name: string; description: string; inputSchema: Record<string, unknown>; readOnly: boolean }[]>()
+      .$type<{ name: string; description: string; inputSchema: Record<string, unknown>; readOnly: boolean; mode?: 'auto' | 'ask' | 'off' }[]>()
       .notNull(),
   },
   (t) => [uniqueIndex('mcp_team_name').on(t.teamId, t.name)],

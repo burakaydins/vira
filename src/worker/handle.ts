@@ -97,7 +97,7 @@ async function answer(job: Job, p: MessagePayload, deps: Deps): Promise<Answer> 
   const api = deps.slack(job.teamId);
   await api.react(p.channel, p.ts, 'eyes').catch(() => {});
   try {
-    const ctx = { teamId: job.teamId, userId: p.user, threadKey: job.threadKey };
+    const ctx = { teamId: job.teamId, userId: p.user, threadKey: job.threadKey, retry: job.attempts > 1 };
     return done(
       await runTurn(ctx, p.text, {
         context: await threadContext(api, p),

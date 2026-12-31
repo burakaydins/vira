@@ -1,5 +1,6 @@
 import { activityView, settingsView } from '../../lib/teams';
 import { currentAdmin } from '../../lib/web';
+import { modeOf } from '../../lib/connect/mcp';
 import { configured } from '../../lib/connect/oauth-providers';
 import { addGitlab, addJira, addMcp, addTrello, chooseShared, dropMcp, saveMcp, connectAppStore, remove, removeTeam, save, saveMember } from './actions';
 
@@ -20,6 +21,9 @@ const ERRORS: Record<string, string> = {
   secim: 'En az bir öğe seç.',
   trellopano: 'Trello anahtarları doğru, ama bu adda bir pano bulunamadı. Pano adını kontrol et.',
   gitlab: 'GitLab bağlanamadı: anahtarı ve proje yollarını kontrol et.',
+  adres: 'API adresi https ile başlamalı.',
+  adresanahtar: 'API adresini değiştirirken anahtarı yeniden gir.',
+  model: 'Bu sağlayıcı için model adını ve fiyatları yaz.',
   mcp: 'MCP sunucusu eklenemedi: https adresini ve anahtarı kontrol et (en çok 40 araç).',
 };
 
@@ -97,14 +101,20 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <select name="provider" defaultValue={view.provider} key={view.provider}>
               <option value="anthropic">Claude (Anthropic)</option>
               <option value="gemini">Gemini (Google)</option>
+              <option value="openai">OpenAI uyumlu API</option>
             </select>
+          </label>
+          <label>
+            API adresi (yalnız OpenAI uyumlu)
+            <input name="baseUrl" type="url" defaultValue={view.baseUrl} key={view.baseUrl} placeholder="https://api.openai.com/v1" autoComplete="off" />
           </label>
           <label>
             API anahtarı {view.hasKey ? '(bağlı; değiştirmeyeceksen boş bırak)' : '(bağlı değil)'}
             <input type="password" name="apiKey" autoComplete="off" />
           </label>
           <p className="muted">
-            Sağlayıcıyı değiştirirsen model ve fiyatları olduğu gibi bırak; kaydedince yenileri gelir.
+            Claude ya da Gemini’ye geçerken model ve fiyatları olduğu gibi bırakırsan yenileri gelir. OpenAI uyumlu
+            API’de (OpenAI, OpenRouter, kendi sunucun) model adını ve fiyatları sen yaz; web araması orada yoktur.
             Gemini’nin ücretsiz katmanında gönderilen veriler Google tarafından ürün geliştirmede kullanılabilir.
           </p>
           <label>Model<input name="model" defaultValue={view.model} key={view.model} required /></label>
@@ -230,16 +240,20 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
       <section>
         <h2>Dış bağlantılar (MCP)</h2>
-        <p>Araçlar varsayılan olarak her seferinde onay ister. Yalnız veri okuduğundan emin olduklarını işaretle.</p>
+        <p>Yeni eklenen araçlar, sen istediğinde onay sormadan çalışır. Veri yazan ya da silen araçları “onay istesin” yap.</p>
         {view.mcpServers.map((server) => (
           <div key={server.id}>
             <form action={saveMcp}>
               <p><b>{server.name}</b> ({server.host})</p>
               <input type="hidden" name="id" value={server.id} />
               {server.tools.map((t) => (
-                <label key={t.name} className="check">
-                  <input type="checkbox" name="readOnly" value={t.name} defaultChecked={t.readOnly} />
-                  {t.name}: yalnız okur, onaysız çalışsın
+                <label key={t.name}>
+                  {t.name}
+                  <select name={`mode:${t.name}`} defaultValue={modeOf(t)} key={modeOf(t)}>
+                    <option value="auto">Doğrudan çalışsın</option>
+                    <option value="ask">Onay istesin</option>
+                    <option value="off">Kapalı</option>
+                  </select>
                 </label>
               ))}
               <button>Kaydet</button>

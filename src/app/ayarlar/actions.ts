@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { SettingsError, deleteTeam, disconnect, saveSettings, setMember, type Admin } from '../../lib/teams';
 import { saveAppStore } from '../../lib/connect/appstore';
 import { cookies } from 'next/headers';
-import { removeMcpServer, setMcpReadOnly } from '../../lib/connect/mcp';
+import { removeMcpServer, setMcpModes } from '../../lib/connect/mcp';
 import { startMcp } from '../../lib/connect/mcp-oauth';
 import { chooseResources } from '../../lib/connect/oauth';
 import { FLOW_COOKIE } from '../../lib/connect/oauth-flow';
@@ -33,7 +33,8 @@ const num = (f: FormData, k: string) => {
 export async function save(form: FormData) {
   await run((admin) =>
     saveSettings(admin, {
-      provider: form.get('provider') === 'gemini' ? 'gemini' : 'anthropic',
+      provider: (['anthropic', 'gemini', 'openai'] as const).find((p) => p === form.get('provider')) ?? 'anthropic',
+      baseUrl: String(form.get('baseUrl') ?? '').trim() || undefined,
       apiKey: String(form.get('apiKey') ?? '').trim() || undefined,
       model: String(form.get('model') ?? '').trim(),
       inputUsdPerMTok: num(form, 'input'),
@@ -88,7 +89,10 @@ export async function chooseShared(form: FormData) {
   await run((admin) => chooseResources(admin, provider, form.getAll('id').map(String)));
 }
 export async function saveMcp(form: FormData) {
-  await run((admin) => setMcpReadOnly(admin, Number(form.get('id')), form.getAll('readOnly').map(String)));
+  const modes = Object.fromEntries(
+    [...form.entries()].filter(([k]) => k.startsWith('mode:')).map(([k, v]) => [k.slice(5), String(v)]),
+  );
+  await run((admin) => setMcpModes(admin, Number(form.get('id')), modes));
 }
 export async function dropMcp(form: FormData) {
   await run((admin) => removeMcpServer(admin, Number(form.get('id'))));

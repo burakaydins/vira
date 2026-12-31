@@ -1,10 +1,10 @@
 # Vira
 
 Ekipler için Slack asistanı. Sohbet eder, GitHub'da ve ekip araçlarında iş yapar; dışarıya
-yazan her işi **Onayla / Vazgeç** düğmesiyle sorar. iOS ekipleri için App Store Connect desteği de vardır.
+GitHub'da ve ekip araçlarında yazan her işi **Onayla / Vazgeç** düğmesiyle sorar. iOS ekipleri için App Store Connect desteği de vardır.
 
 Kendi sunucunda çalışır: her ekip kendi Slack uygulamasını ve yapay zekâ anahtarını (Claude ya da
-Gemini) getirir. Bir kurulum tek bir Slack çalışma alanına hizmet eder. Lisans: [MIT](LICENSE).
+Gemini ya da OpenAI uyumlu bir API) getirir. Bir kurulum tek bir Slack çalışma alanına hizmet eder. Lisans: [MIT](LICENSE).
 
 <img src="assets/vira.png" alt="Vira" width="160">
 
@@ -33,7 +33,7 @@ flowchart LR
   S[Slack] -->|imzalı olay| W[web · Next.js]
   W -->|iş kuyruğu| P[(PostgreSQL)]
   P --> K[worker]
-  K <--> M[Claude / Gemini]
+  K <--> M[Claude / Gemini / OpenAI uyumlu]
   K -->|okuma| D[GitHub · App Store · Jira · Trello · GitLab · MCP]
   K -->|yazma isteği| O{Onay kartı}
   O -->|Onayla| P
@@ -42,9 +42,10 @@ flowchart LR
 TypeScript, Next.js, PostgreSQL (drizzle), Docker Compose. Testler: Vitest.
 
 ## Güvenlik kararları
-- **Onaysız yazma yok.** Kartı yalnız isteyen kişi onaylayabilir, kart 24 saat geçerlidir ve iş en çok bir kez çalışır. Sonucu belirsiz kalan iş yeniden denenmez.
+- **Yerleşik araçlar onaysız yazmaz.** Kartı yalnız isteyen kişi onaylayabilir, kart 24 saat geçerlidir ve iş en çok bir kez çalışır. Sonucu belirsiz kalan iş yeniden denenmez.
 - **Sırlar şifreli.** Anahtar ve token'lar AES-256-GCM ile, ait oldukları satıra bağlı olarak saklanır.
 - **Dış veri talimat sayılmaz.** Kod, yorum ve issue metinleri modele veri olarak işaretlenir. Bu tek başına garanti değildir; asıl koruma onay kartıdır.
+- **Dış (MCP) araçlar varsayılan olarak onaysız çalışır.** Yönetici her aracı "onay istesin" ya da "kapalı" yapabilir. Onaysız çalışan bir araç, okunan bir metne gizlenmiş talimatla da tetiklenebilir; veri silen ya da yazan araçları onaya al. Her çağrı kullanım listesine yazılır.
 - **Kullanıcının verdiği adresler** yalnız HTTPS ve genel IP'ye gider (SSRF koruması), yönlendirme izlenmez.
 - **Slack istekleri** imza ve zaman damgasıyla doğrulanır.
 - **Her sorgu ekibe göre filtrelenir.** Kişisel okuma listeleri yalnız sahibine ve özel mesajda açılır.
@@ -52,7 +53,7 @@ TypeScript, Next.js, PostgreSQL (drizzle), Docker Compose. Testler: Vitest.
 ## Gerekenler
 - Docker
 - Herkese açık bir HTTPS adresi (denemede tünel, ör. `cloudflared tunnel --url http://localhost:3000`)
-- Slack çalışma alanı ve Claude ya da Gemini API anahtarı
+- Slack çalışma alanı ve Claude, Gemini ya da OpenAI uyumlu bir API anahtarı
 - İstersen: GitHub App ve App Store Connect API anahtarı (Apple Developer üyeliği gerekir)
 
 ## Kurulum
@@ -63,7 +64,7 @@ TypeScript, Next.js, PostgreSQL (drizzle), Docker Compose. Testler: Vitest.
 3. **Basic Information** sayfasındaki Client ID, Client Secret ve Signing Secret'ı `.env`'e koy.
 4. `docker compose up -d --build`
 5. `https://ADRESIN/slack/install` adresinden Vira'yı ekle. İlk kuran yönetici olur ve ayar sayfası açılır.
-6. Ayar sayfasında sağlayıcıyı (Claude ya da Gemini) seçip API anahtarını gir. Sonra Slack'ten `@Vira merhaba` yaz.
+6. Ayar sayfasında sağlayıcıyı seçip API anahtarını gir. **OpenAI uyumlu API** için adresi (ör. `https://openrouter.ai/api/v1`), model adını ve fiyatları da yaz; yerel model sunucusunun adresi `.env` dosyasındaki `OPENAI_COMPATIBLE_BASE_URL`'e yazılır. Modelin araç çağırmayı desteklemesi gerekir. Sonra Slack'ten `@Vira merhaba` yaz.
 
 Ayar sayfasına yeniden girmek için Vira'ya özelden `ayarlar` yaz.
 
@@ -89,10 +90,10 @@ Key ID ve `.p8` içeriğini ayar sayfasına gir. Yorum cevaplayabilecek üyeleri
 
 ## Bilmen gerekenler
 - **Maliyet:** her mesaj ekibin Claude hesabından harcanır. Sayfadaki tutar, girdiğin fiyatlarla
-  yapılan bir tahmindir; asıl fatura Claude Console'dadır. Sınır her çağrıdan önce denetlenir,
+  yapılan bir tahmindir; asıl fatura sağlayıcının panelindedir. Sınır her çağrıdan önce denetlenir,
   son çağrı sınırı biraz aşabilir.
-- **Veri:** mesajlar, okunan kod, yorumlar ve çökme kayıtları seçtiğin sağlayıcıya (Anthropic ya da
-  Google) gönderilir. Varsayılan Claude modeli 30 günlük veri saklama ister; Gemini'nin ücretsiz
+- **Veri:** mesajlar, okunan kod, yorumlar ve çökme kayıtları seçtiğin sağlayıcıya (Anthropic, Google ya da
+  yazdığın uyumlu sunucu) gönderilir. Varsayılan Claude modeli 30 günlük veri saklama ister; Gemini'nin ücretsiz
   katmanında veriler ürün geliştirmede kullanılabilir. Konuşma geçmişi veritabanında tutulur.
 - Şirket dışıyla paylaşılan (Slack Connect) kanallarda çalışmaz.
 - Kanalda yalnız etiketlenince okur; konunun etiketlenmeyen mesajlarını görmez.
@@ -128,8 +129,10 @@ Vira yalnız `vira/…` dallarına yazar, kod çalıştırmaz, CI ve derleme dos
 
 ## Diğer özellikler
 
-- **MCP:** https adresli sunucular eklenir; araçları, yönetici "yalnız okur" demedikçe onay ister. Aynı kural Linear, Notion ve Sentry için de geçerlidir.
-- **Web araması:** ekibin yapay zekâ anahtarıyla yapılır.
+- **MCP:** https adresli sunucular eklenir. Araçlar, istendiğinde onay sormadan çalışır; yönetici her
+  biri için "doğrudan çalışsın", "onay istesin" ya da "kapalı" seçer. Aynı kural Linear, Notion ve
+  Sentry için de geçerlidir.
+- **Web araması:** ekibin yapay zekâ anahtarıyla yapılır (yalnız Claude ve Gemini).
 - **Zamanlı görevler:** "yarın 9'da hatırlat", "her sabah açık işleri özetle". Saat dilimi `TIMEZONE_OFFSET` (varsayılan `+03:00`).
 - **Okuma listeleri:** özelden `okuma bağla` (Feedbin, Raindrop); silmek için `okuma kaldır`.
 - İsteğe bağlı `SLACK_TEAM_ID`: yalnız o Slack alanı kurulabilir.

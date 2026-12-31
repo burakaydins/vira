@@ -1,7 +1,7 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import { z } from 'zod';
 
-export type Ctx = { teamId: string; userId: string; threadKey: string };
+export type Ctx = { teamId: string; userId: string; threadKey: string; /** Bu mesaj daha önce yarıda kaldı. */ retry?: boolean };
 
 export type Tool<I = any> = {
   name: string;

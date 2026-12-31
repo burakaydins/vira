@@ -4,18 +4,21 @@ import { and, desc, eq, gt, ne, sql } from 'drizzle-orm';
 import { db } from '../db/client';
 import { actions, connections, githubUsers, jobs, mcpServers, members, personalAccounts, sessions, teams, threads, usage } from '../db/schema';
 import { GEMINI_API } from './ai/gemini';
-import { monthSpend } from './ai/model';
+import { OPENAI_API, openaiPost, trusted } from './ai/openai';
+import { monthSpend, sealedKey } from './ai/model';
 import { open, seal } from './crypto';
 
 export const hash = (token: string) => createHash('sha256').update(token).digest('hex');
 const newToken = () => randomBytes(32).toString('base64url');
 
 export type Admin = { teamId: string; userId: string };
-export type Provider = 'anthropic' | 'gemini';
+export type Provider = 'anthropic' | 'gemini' | 'openai';
 export type Settings = {
   provider?: Provider;
   /** Seçilen sağlayıcının anahtarı; boşsa kayıtlı olan kalır. */
   apiKey?: string;
+  /** Yalnız uyumlu API için. */
+  baseUrl?: string;
   model: string;
   inputUsdPerMTok: number;
   outputUsdPerMTok: number;
@@ -23,7 +26,7 @@ export type Settings = {
   monthlyLimitUsd: number;
 };
 
-export type SettingsErrorCode = 'yetki' | 'sayi' | 'anahtar' | 'uye' | 'sonadmin' | 'appstore' | 'github' | 'jira' | 'trello' | 'trellopano' | 'izin' | 'secim' | 'gitlab' | 'mcp';
+export type SettingsErrorCode = 'yetki' | 'sayi' | 'anahtar' | 'uye' | 'sonadmin' | 'appstore' | 'github' | 'jira' | 'trello' | 'trellopano' | 'izin' | 'secim' | 'gitlab' | 'mcp' | 'adres' | 'adresanahtar' | 'model';
 export class SettingsError extends Error {
   constructor(readonly code: SettingsErrorCode) {
     super(code);
@@ -121,9 +124,9 @@ export async function adminForToken(token: string): Promise<Admin | null> {
   return { teamId: s.teamId, userId: s.slackUserId };
 }
 
-/** Sağlayıcının varsayılan modeli ve fiyatları ortam değişkenlerinden gelir. */
+/** Sağlayıcının varsayılan modeli ve fiyatları ortam değişkenlerinden gelir; tanımlı değilse boş. */
 function defaults(provider: Provider) {
-  const prefix = provider === 'gemini' ? 'GEMINI' : 'DEFAULT';
+  const prefix = { anthropic: 'DEFAULT', gemini: 'GEMINI', openai: 'OPENAI' }[provider];
   const env = (name: string) => process.env[`${prefix}_${name}`];
   return {
     model: env('MODEL')!,
@@ -133,7 +136,13 @@ function defaults(provider: Provider) {
   };
 }
 
-async function checkKey(provider: Provider, apiKey: string, model: string) {
+async function checkKey(provider: Provider, apiKey: string, model: string, baseUrl?: string) {
+  if (provider === 'openai') {
+    // Her uyumlu sunucu model listesini vermez; küçük bir istekle denenir.
+    const res = await openaiPost(baseUrl!, apiKey, { model, messages: [{ role: 'user', content: 'ping' }] });
+    if (res.status >= 300) throw new Error(`model api ${res.status}`);
+    return;
+  }
   if (provider === 'gemini') {
     const res = await fetch(`${GEMINI_API}/models/${encodeURIComponent(model)}`, {
       headers: { 'x-goog-api-key': apiKey },
@@ -146,6 +155,12 @@ async function checkKey(provider: Provider, apiKey: string, model: string) {
   await api.models.retrieve(model);
 }
 
+function apiBase(value: string | undefined): string {
+  const base = (value?.trim() || process.env.OPENAI_COMPATIBLE_BASE_URL || OPENAI_API).replace(/\/+$/, '');
+  if (!trusted(base) && !/^https:\/\/[^\s@?#]+$/.test(base)) throw new SettingsError('adres');
+  return base;
+}
+
 export async function saveSettings(admin: Admin, s: Settings, check = checkKey) {
   await requireAdmin(admin);
   const numbers = [s.inputUsdPerMTok, s.outputUsdPerMTok, s.cacheReadUsdPerMTok, s.monthlyLimitUsd];
@@ -154,29 +169,34 @@ export async function saveSettings(admin: Admin, s: Settings, check = checkKey) 
   const [team] = await db.select().from(teams).where(eq(teams.id, admin.teamId));
   const provider = s.provider ?? team.provider;
   const changed = provider !== team.provider;
-  const { apiKey, provider: _, ...rest } = s;
+  const { apiKey, provider: _, baseUrl: __, ...rest } = s;
   // Sağlayıcı değişti ama model alanı eskisiyle gönderildiyse yenisinin varsayılanları geçerlidir.
-  const values = changed && s.model === team.model ? { ...rest, ...defaults(provider) } : rest;
+  let values = rest;
+  if (changed && s.model === team.model) {
+    const fresh = defaults(provider);
+    if (!fresh.model) throw new SettingsError('model');
+    values = { ...rest, ...fresh };
+  }
 
+  const base = provider === 'openai' ? apiBase(s.baseUrl) : undefined;
+  const moved = !!base && base !== team.apiBaseUrl;
   const binding = `team:${admin.teamId}:${provider}`;
-  const saved = provider === 'gemini' ? team.geminiKey : team.anthropicKey;
+  const saved = { anthropic: team.anthropicKey, gemini: team.geminiKey, openai: team.openaiKey }[provider];
+  // Kayıtlı anahtar, yazıldığı sunucudan başkasına gönderilmez.
+  if (moved && saved && !apiKey) throw new SettingsError('adresanahtar');
   const key = apiKey || (saved ? open(saved, binding) : undefined);
-  if (key && (apiKey || changed || values.model !== team.model)) {
-    await check(provider, key, values.model).catch(() => {
+  if (key && (apiKey || changed || moved || values.model !== team.model)) {
+    await check(provider, key, values.model, ...(base ? [base] : [])).catch(() => {
       throw new SettingsError('anahtar');
     });
   }
-  const sealed = apiKey ? seal(apiKey, binding) : undefined;
+  const column = ({ anthropic: 'anthropicKey', gemini: 'geminiKey', openai: 'openaiKey' } as const)[provider];
   await db
     .update(teams)
-    .set({
-      ...values,
-      provider,
-      ...(sealed && (provider === 'gemini' ? { geminiKey: sealed } : { anthropicKey: sealed })),
-    })
+    .set({ ...values, provider, ...(base && { apiBaseUrl: base }), ...(apiKey && { [column]: seal(apiKey, binding) }) })
     .where(eq(teams.id, admin.teamId));
   // Bir sağlayıcının geçmişi ötekine verilemez.
-  if (changed) await db.update(threads).set({ fingerprint: '' }).where(eq(threads.teamId, admin.teamId));
+  if (changed || moved) await db.update(threads).set({ fingerprint: '' }).where(eq(threads.teamId, admin.teamId));
 }
 
 export async function setMember(
@@ -208,7 +228,8 @@ export async function settingsView(admin: Admin) {
   return {
     name: t.name,
     provider: t.provider,
-    hasKey: !!(t.provider === 'gemini' ? t.geminiKey : t.anthropicKey),
+    hasKey: !!sealedKey(t),
+    baseUrl: t.apiBaseUrl ?? '',
     model: t.model,
     inputUsdPerMTok: t.inputUsdPerMTok,
     outputUsdPerMTok: t.outputUsdPerMTok,

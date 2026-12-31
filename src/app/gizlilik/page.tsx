@@ -18,11 +18,11 @@ export default function Privacy() {
       </ul>
       <h2>Kime gönderilir</h2>
       <p>
-        Cevap üretmek için mesajlar ve okunan içerik, ekibinin seçtiği yapay zekâ sağlayıcısına (Anthropic ya da Google)
+        Cevap üretmek için mesajlar ve okunan içerik, ekibinin seçtiği yapay zekâ sağlayıcısına (Anthropic, Google ya da yöneticinin yazdığı OpenAI uyumlu sunucu)
         ekibinin kendi anahtarıyla gönderilir. Saklama ve kullanım o sağlayıcının koşullarına bağlıdır. Gemini’nin
         ücretsiz katmanında gönderilen veriler Google tarafından ürün geliştirmede kullanılabilir.
       </p>
-      <p>Onayladığın işler GitHub, GitLab, Jira, Trello ya da App Store Connect’e gönderilir. Yöneticinin eklediği dış (MCP) bağlantılara, o araç çağrılırken gereken bilgiler gönderilir. Web araması istendiğinde arama metni yapay zekâ sağlayıcısına gider. Veriler satılmaz, reklam için kullanılmaz.</p>
+      <p>Onayladığın işler GitHub, GitLab, Jira, Trello ya da App Store Connect’e gönderilir. “Doğrudan çalışsın” seçili dış araçlar, istediğinde onay sormadan çalışır. Yöneticinin eklediği dış (MCP) bağlantılara, o araç çağrılırken gereken bilgiler gönderilir. Web araması istendiğinde arama metni yapay zekâ sağlayıcısına gider. Veriler satılmaz, reklam için kullanılmaz.</p>
       <h2>Ne kadar saklanır</h2>
       <ul>
         <li>Mesaj kuyruğu ve onay kayıtları 30 gün sonra silinir.</li>

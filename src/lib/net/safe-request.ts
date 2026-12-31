@@ -31,7 +31,7 @@ const MAX_BYTES = 1_000_000;
 
 export async function safeRequest(
   target: string,
-  init: { method?: string; headers: Record<string, string>; body?: string; until?: (text: string) => boolean },
+  init: { method?: string; headers: Record<string, string>; body?: string; until?: (text: string) => boolean; timeoutMs?: number },
 ): Promise<SafeResponse> {
   const url = new URL(target);
   if (url.protocol !== 'https:' || url.username || url.password) throw new Error('yalnız https adresi');
@@ -44,7 +44,7 @@ export async function safeRequest(
       {
         method: init.method ?? 'POST',
         headers: init.headers,
-        signal: AbortSignal.timeout(30_000),
+        signal: AbortSignal.timeout(init.timeoutMs ?? 30_000),
         lookup: (name, options, done) =>
           dnsLookup(name, { ...options, all: true }, (err, found) => {
             if (err) return done(err, '', 4);
