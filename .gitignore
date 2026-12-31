@@ -9,3 +9,8 @@ node_modules/
 .DS_Store
 next-env.d.ts
 *.tsbuildinfo
+
+# Yalnız bu bilgisayarda kalan çalışma notları
+docs/superpowers/
+.claude/
+AGENTS.md
