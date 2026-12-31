@@ -2,6 +2,7 @@ import { and, eq } from 'drizzle-orm';
 import { db } from '../../db/client';
 import { mcpServers } from '../../db/schema';
 import { open, seal } from '../crypto';
+import type { Tokens } from './oauth-flow';
 import { mcpConnect } from '../net/mcp-client';
 import { SettingsError, isAdmin, type Admin } from '../teams';
 
@@ -12,11 +13,14 @@ async function requireAdmin(a: Admin) {
   if (!(await isAdmin(a.teamId, a.userId))) throw new SettingsError('yetki');
 }
 
-export const openMcp = (teamId: string, row: { secret: string }) =>
-  JSON.parse(open(row.secret, aad(teamId))) as { url: string; token: string };
+export type McpOAuth = Tokens & { tokenEndpoint: string; clientId: string; clientSecret?: string };
+export type McpSecret = { url: string; token: string; oauth?: McpOAuth };
+
+export const openMcp = (teamId: string, row: { secret: string }) => JSON.parse(open(row.secret, aad(teamId))) as McpSecret;
+export const sealMcp = (teamId: string, secret: McpSecret) => seal(JSON.stringify(secret), aad(teamId));
 
 /** Sunucuyu dener ve araç listesini o anki hâliyle saklar; sunucu sonradan araç tanımını sessizce değiştiremez. */
-export async function addMcpServer(admin: Admin, f: { name: string; url: string; token: string }) {
+export async function addMcpServer(admin: Admin, f: { name: string; url: string; token: string }, oauth?: McpOAuth) {
   await requireAdmin(admin);
   const name = f.name.trim().slice(0, 40);
   if (!name) throw new SettingsError('mcp');
@@ -33,7 +37,7 @@ export async function addMcpServer(admin: Admin, f: { name: string; url: string;
   // Adres de gizlidir: bazı hizmetler anahtarı adrese koyar.
   const row = {
     host,
-    secret: seal(JSON.stringify({ url: f.url.trim(), token: f.token.trim() }), aad(admin.teamId)),
+    secret: sealMcp(admin.teamId, { url: f.url.trim(), token: f.token.trim(), oauth }),
     tools: tools.map((t) => ({
       ...t,
       inputSchema: t.inputSchema?.type === 'object' ? t.inputSchema : { type: 'object' },

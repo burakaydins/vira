@@ -18,7 +18,7 @@ const comment = z.object({ card: id, text: z.string().min(1) });
 
 export const trelloProvider: ToolProvider = async (ctx) => {
   const conn = await loadConnection<Secret, Config>(ctx.teamId, 'trello');
-  if (!conn) return [];
+  if (!conn?.config.boards.length) return [];
   const api = trelloApi(conn.secret);
   const { boards } = conn.config;
   const boardName = (boardId: string) => {

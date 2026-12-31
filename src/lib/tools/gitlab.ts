@@ -1,19 +1,24 @@
 import { z } from 'zod';
 import { ToolError, type ToolProvider } from '../agent/tool';
+import { teamAccess } from '../connect/access';
 import { loadConnection } from '../connect/store';
 import { filePath } from './github-repo';
 import { jsonRequest } from './http';
 
-export const gitlabApi = (token: string) => (path: string, method?: string, body?: unknown) =>
-  jsonRequest('GitLab', `https://gitlab.com/api/v4${path}`, { 'private-token': token }, method, body);
+/** Metin: elle girilen kişisel anahtar. İşlev: OAuth erişim anahtarı (istek anında yenilenir). */
+export const gitlabApi = (auth: string | (() => Promise<string>)) => async (path: string, method?: string, body?: unknown) => {
+  const headers: Record<string, string> =
+    typeof auth === 'string' ? { 'private-token': auth } : { authorization: `Bearer ${await auth()}` };
+  return jsonRequest('GitLab', `https://gitlab.com/api/v4${path}`, headers, method, body);
+};
 
 const project = z.string().describe('grup/proje');
 const create = z.object({ project, title: z.string().min(1), body: z.string() });
 
 export const gitlabProvider: ToolProvider = async (ctx) => {
-  const conn = await loadConnection<{ token: string }, { projects: string[] }>(ctx.teamId, 'gitlab');
-  if (!conn) return [];
-  const api = gitlabApi(conn.secret.token);
+  const conn = await loadConnection<{ token?: string }, { projects: string[] }>(ctx.teamId, 'gitlab');
+  if (!conn?.config.projects.length) return [];
+  const api = gitlabApi(conn.secret.token ?? (() => teamAccess(ctx.teamId, 'gitlab')));
   const { projects } = conn.config;
   const allowed = (name: string) => {
     const found = projects.find((p) => p.toLowerCase() === name.toLowerCase());

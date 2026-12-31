@@ -77,6 +77,27 @@ npm test && npm run typecheck
 ```
 Testler `vira_test` veritabanını silip kurar.
 
+## Tek tıkla bağlanma
+
+Ayar sayfasındaki düğmeye basılır, hizmetin sayfasında izin verilir; anahtar kopyalanmaz.
+
+**Linear, Notion, Sentry** (MCP): hiçbir ön hazırlık gerekmez.
+
+Diğerleri için sunucuyu kuran kişi **bir kez** uygulama kaydı açıp değerleri `.env` dosyasına yazar. `ADRES`, `PUBLIC_URL` değeridir.
+
+| Hizmet | Kayıt yeri | Kayıtta girilecek | `.env` |
+| --- | --- | --- | --- |
+| Trello | trello.com/power-ups/admin → uygulama → Trello Auth | İzin verilen kaynaklar: `ADRES` | `TRELLO_API_KEY` |
+| GitLab | gitlab.com/-/user_settings/applications | Yönlendirme: `ADRES/baglanti/gitlab/geri`, kapsam `api` | `GITLAB_CLIENT_ID`, `GITLAB_CLIENT_SECRET` |
+| Jira | developer.atlassian.com/console/myapps → OAuth 2.0 (3LO) | Geri dönüş: `ADRES/baglanti/jira/geri`; izinler `read:jira-work`, `write:jira-work` | `JIRA_CLIENT_ID`, `JIRA_CLIENT_SECRET` |
+| Raindrop | app.raindrop.io/settings/integrations | Yönlendirme: `ADRES/baglan/raindrop/geri` | `RAINDROP_CLIENT_ID`, `RAINDROP_CLIENT_SECRET` |
+
+Bağlandıktan sonra ayar sayfasında hangi pano ya da projelerin açılacağını seçip kaydet; seçilmeden Vira hiçbirine dokunmaz. Trello izni süresizdir, Trello hesap ayarlarından geri alınabilir.
+
+Feedbin ve App Store Connect tek tıkla bağlanmayı desteklemez; bilgileri elle girilir.
+
+Bu akışlar sahte yanıtlarla test edildi; gerçek hesaplarla henüz uçtan uca denenmedi.
+
 ## Kod yazdırma
 
 Vira yalnız `vira/…` dallarına yazar, kod çalıştırmaz, CI ve derleme dosyalarına dokunmaz; her commit, PR ve birleştirme onayla olur.

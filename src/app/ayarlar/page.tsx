@@ -1,6 +1,7 @@
 import { activityView, settingsView } from '../../lib/teams';
 import { currentAdmin } from '../../lib/web';
-import { addGitlab, addJira, addMcp, addTrello, dropMcp, saveMcp, connectAppStore, remove, removeTeam, save, saveMember } from './actions';
+import { configured } from '../../lib/connect/oauth-providers';
+import { addGitlab, addJira, addMcp, addTrello, chooseShared, dropMcp, saveMcp, connectAppStore, remove, removeTeam, save, saveMember } from './actions';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,6 +16,8 @@ const ERRORS: Record<string, string> = {
   github: 'GitHub bağlanamadı. Ayarlar sayfasından tekrar dene.',
   jira: 'Jira bağlanamadı: adresi, anahtarı ve proje anahtarlarını kontrol et.',
   trello: 'Trello bağlanamadı: Trello API anahtarını ya da token’ı kabul etmedi.',
+  izin: 'İzin alınamadı ya da süresi doldu. Düğmeden yeniden dene.',
+  secim: 'En az bir öğe seç.',
   trellopano: 'Trello anahtarları doğru, ama bu adda bir pano bulunamadı. Pano adını kontrol et.',
   gitlab: 'GitLab bağlanamadı: anahtarı ve proje yollarını kontrol et.',
   mcp: 'MCP sunucusu eklenemedi: https adresini ve anahtarı kontrol et (en çok 40 araç).',
@@ -24,6 +27,41 @@ const STATUS: Record<string, string> = {
   pending: 'onay bekliyor', approved: 'sırada', running: 'yapılıyor', done: 'yapıldı',
   failed: 'yapılamadı', cancelled: 'vazgeçildi', unknown: 'sonucu belirsiz',
 };
+
+const PRESETS = [
+  ['Linear', 'https://mcp.linear.app/mcp'],
+  ['Notion', 'https://mcp.notion.com/mcp'],
+  ['Sentry', 'https://mcp.sentry.dev/mcp'],
+] as const;
+
+/** Tek tık düğmesi, seçim listesi ve bağlantıyı kaldırma. */
+function OneClick({ kind, name, connection }: { kind: 'trello' | 'gitlab' | 'jira'; name: string; connection?: { config: Record<string, unknown> } }) {
+  const available = connection?.config.available as { id: string; name: string }[] | undefined;
+  const chosen = (connection?.config[kind === 'trello' ? 'boards' : 'projects'] ?? []) as (string | { id: string })[];
+  const ids = chosen.map((c) => (typeof c === 'string' ? c : c.id));
+  return (
+    <>
+      {available && (
+        <form action={chooseShared}>
+          <input type="hidden" name="provider" value={kind} />
+          <p>{ids.length ? 'Vira yalnız işaretlilere dokunur.' : <b>Son adım: hangilerini açacağını seç ve kaydet.</b>}</p>
+          {available.map((r) => (
+            <label key={r.id} className="row">
+              <input type="checkbox" name="id" value={r.id} defaultChecked={!ids.length || ids.includes(r.id)} />
+              {r.name}
+            </label>
+          ))}
+          <button>Kaydet</button>
+        </form>
+      )}
+      {configured(kind) ? (
+        <p><a href={`/baglanti/${kind}`}>{connection ? `${name} izinlerini yenile` : `${name}: tek tıkla bağlan`}</a></p>
+      ) : (
+        <p className="muted">Tek tıkla bağlanmak için sunucuyu kuran kişi {kind === 'trello' ? 'TRELLO_API_KEY' : `${kind.toUpperCase()}_CLIENT_ID ve ${kind.toUpperCase()}_CLIENT_SECRET`} ayarını ekler (README).</p>
+      )}
+    </>
+  );
+}
 
 function MemberFields({ admin, reviews }: { admin?: boolean; reviews?: boolean }) {
   return (
@@ -136,46 +174,58 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <button>Bağlantıyı kaldır</button>
           </form>
         )}
-        <form action={addJira}>
-          <label>Adres (https://ekibiniz.atlassian.net)<input name="site" type="url" required autoComplete="off" /></label>
-          <label>Hesap e-postası<input name="email" type="email" required autoComplete="off" /></label>
-          <label>API anahtarı<input name="token" type="password" required autoComplete="off" /></label>
-          <label>Proje anahtarları (virgülle)<input name="projects" type="text" required autoComplete="off" /></label>
-          <button>Bağla</button>
-        </form>
+        <OneClick kind="jira" name="Jira" connection={view.connections.find((c) => c.kind === 'jira')} />
+        <details>
+          <summary>Elle anahtar girerek bağla</summary>
+          <form action={addJira}>
+            <label>Adres (https://ekibiniz.atlassian.net)<input name="site" type="url" required autoComplete="off" /></label>
+            <label>Hesap e-postası<input name="email" type="email" required autoComplete="off" /></label>
+            <label>API anahtarı<input name="token" type="password" required autoComplete="off" /></label>
+            <label>Proje anahtarları (virgülle)<input name="projects" type="text" required autoComplete="off" /></label>
+            <button>Bağla</button>
+          </form>
+        </details>
       </section>
 
       <section>
         <h2>Trello</h2>
         {view.connections.some((c) => c.kind === 'trello') && (
           <form action={remove} className="row">
-            <span>Bağlı: {(view.connections.find((c) => c.kind === 'trello')!.config.boards as { name: string }[]).map((b) => b.name).join(', ')}</span>
+            <span>Bağlı: {(view.connections.find((c) => c.kind === 'trello')!.config.boards as { name: string }[]).map((b) => b.name).join(', ') || 'seçim bekliyor'}</span>
             <input type="hidden" name="kind" value="trello" />
             <button>Bağlantıyı kaldır</button>
           </form>
         )}
-        <form action={addTrello}>
-          <label>API key<input name="key" type="password" required autoComplete="off" /></label>
-          <label>Token<input name="token" type="password" required autoComplete="off" /></label>
-          <label>Pano adları (virgülle)<input name="boards" type="text" required autoComplete="off" /></label>
-          <button>Bağla</button>
-        </form>
+        <OneClick kind="trello" name="Trello" connection={view.connections.find((c) => c.kind === 'trello')} />
+        <details>
+          <summary>Elle anahtar girerek bağla</summary>
+          <form action={addTrello}>
+            <label>API key<input name="key" type="password" required autoComplete="off" /></label>
+            <label>Token<input name="token" type="password" required autoComplete="off" /></label>
+            <label>Pano adları (virgülle)<input name="boards" type="text" required autoComplete="off" /></label>
+            <button>Bağla</button>
+          </form>
+        </details>
       </section>
 
       <section>
         <h2>GitLab.com</h2>
         {view.connections.some((c) => c.kind === 'gitlab') && (
           <form action={remove} className="row">
-            <span>Bağlı: {(view.connections.find((c) => c.kind === 'gitlab')!.config.projects as string[]).join(', ')}</span>
+            <span>Bağlı: {(view.connections.find((c) => c.kind === 'gitlab')!.config.projects as string[]).join(', ') || 'seçim bekliyor'}</span>
             <input type="hidden" name="kind" value="gitlab" />
             <button>Bağlantıyı kaldır</button>
           </form>
         )}
-        <form action={addGitlab}>
-          <label>Erişim anahtarı (api kapsamlı)<input name="token" type="password" required autoComplete="off" /></label>
-          <label>Projeler (grup/proje, virgülle)<input name="projects" type="text" required autoComplete="off" /></label>
-          <button>Bağla</button>
-        </form>
+        <OneClick kind="gitlab" name="GitLab" connection={view.connections.find((c) => c.kind === 'gitlab')} />
+        <details>
+          <summary>Elle anahtar girerek bağla</summary>
+          <form action={addGitlab}>
+            <label>Erişim anahtarı (api kapsamlı)<input name="token" type="password" required autoComplete="off" /></label>
+            <label>Projeler (grup/proje, virgülle)<input name="projects" type="text" required autoComplete="off" /></label>
+            <button>Bağla</button>
+          </form>
+        </details>
       </section>
 
       <section>
@@ -200,10 +250,17 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             </form>
           </div>
         ))}
+        {PRESETS.filter(([name]) => !view.mcpServers.some((s) => s.name === name)).map(([name, url]) => (
+          <form key={name} action={addMcp} className="row">
+            <input type="hidden" name="name" value={name} />
+            <input type="hidden" name="url" value={url} />
+            <button>{name}: tek tıkla bağlan</button>
+          </form>
+        ))}
         <form action={addMcp}>
           <label>Ad<input name="name" required maxLength={40} autoComplete="off" /></label>
           <label>Sunucu adresi (https)<input name="url" type="url" required autoComplete="off" /></label>
-          <label>Erişim anahtarı (isteğe bağlı)<input name="token" type="password" autoComplete="off" /></label>
+          <label>Erişim anahtarı (boş bırakırsan izin sayfası açılır)<input name="token" type="password" autoComplete="off" /></label>
           <button>Ekle</button>
         </form>
       </section>

@@ -4,13 +4,15 @@ import { db } from '../../db/client';
 import { personalAccounts, sessions } from '../../db/schema';
 import { open, seal } from '../crypto';
 import { jsonRequest } from '../tools/http';
+import { redirectUri, stale, type Tokens } from './oauth-flow';
+import { refreshTokens } from './oauth-providers';
 
 /**
  * Kişisel okuma hesapları. Bağlantıyı açan ile Slack'teki kişinin aynı olduğu, sayfada gösterilen
  * kodun Slack'ten yazılmasıyla kanıtlanır.
  */
 const hash = (s: string) => createHash('sha256').update(s).digest('hex');
-export type Personal = { feedbin?: { email: string; password: string }; raindrop?: string };
+export type Personal = { feedbin?: { email: string; password: string }; raindrop?: string | Tokens };
 
 export const feedbin = (f: { email: string; password: string }) => (path: string) =>
   jsonRequest('Feedbin', `https://api.feedbin.com/v2${path}`, {
@@ -55,7 +57,13 @@ export async function savePersonal(
     return null;
   }
   if (!secret.feedbin && !secret.raindrop) return null;
-  await db.delete(sessions).where(eq(sessions.hash, hash(token)));
+  return pendPersonal(token, secret);
+}
+
+/** Bağlantı anahtarını tüketir, onay bekleyen kaydı açar ve Slack'e yazılacak kodu döner. */
+export async function pendPersonal(token: string, secret: Personal): Promise<string | null> {
+  const [s] = await db.delete(sessions).where(link(token)).returning();
+  if (!s) return null;
   const code = String(randomInt(1_000_000)).padStart(6, '0');
   const row = {
     secret: seal(JSON.stringify(secret), `team:${s.teamId}:personal:${s.slackUserId}`),
@@ -92,4 +100,17 @@ export async function personalOf(teamId: string, userId: string): Promise<Person
 
 export async function forgetPersonal(teamId: string, userId: string): Promise<void> {
   await db.delete(personalAccounts).where(mine(teamId, userId));
+}
+
+/** Raindrop erişim anahtarı; OAuth ile bağlanmışsa süresi dolunca yeniler. */
+export async function raindropAccess(teamId: string, userId: string, personal: Personal): Promise<string> {
+  const value = personal.raindrop!;
+  if (typeof value === 'string') return value;
+  if (!stale(value)) return value.access;
+  const next = await refreshTokens('raindrop', value, redirectUri('/baglan/raindrop/geri'));
+  await db
+    .update(personalAccounts)
+    .set({ secret: seal(JSON.stringify({ ...personal, raindrop: next }), `team:${teamId}:personal:${userId}`) })
+    .where(mine(teamId, userId));
+  return next.access;
 }

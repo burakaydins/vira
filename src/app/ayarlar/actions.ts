@@ -3,11 +3,16 @@
 import { redirect } from 'next/navigation';
 import { SettingsError, deleteTeam, disconnect, saveSettings, setMember, type Admin } from '../../lib/teams';
 import { saveAppStore } from '../../lib/connect/appstore';
-import { addMcpServer, removeMcpServer, setMcpReadOnly } from '../../lib/connect/mcp';
+import { cookies } from 'next/headers';
+import { removeMcpServer, setMcpReadOnly } from '../../lib/connect/mcp';
+import { startMcp } from '../../lib/connect/mcp-oauth';
+import { chooseResources } from '../../lib/connect/oauth';
+import { FLOW_COOKIE } from '../../lib/connect/oauth-flow';
 import { connectGitlab, connectJira, connectTrello } from '../../lib/connect/trackers';
-import { currentAdmin } from '../../lib/web';
+import { cookieOptions, currentAdmin } from '../../lib/web';
 
-async function run(work: (admin: Admin) => Promise<void>) {
+/** `next` bir adres dönerse ayar sayfası yerine oraya gidilir (hizmetin izin sayfası). */
+async function run(work: (admin: Admin) => Promise<void>, next?: () => string | undefined) {
   const admin = await currentAdmin();
   if (!admin) redirect('/giris?hata=1');
   let result = 'ok=1';
@@ -17,7 +22,7 @@ async function run(work: (admin: Admin) => Promise<void>) {
     if (!(e instanceof SettingsError)) throw e;
     result = `hata=${e.code}`;
   }
-  redirect(`/ayarlar?${result}`);
+  redirect(next?.() ?? `/ayarlar?${result}`);
 }
 
 const num = (f: FormData, k: string) => {
@@ -69,7 +74,18 @@ export async function addGitlab(form: FormData) {
 }
 
 export async function addMcp(form: FormData) {
-  await run((admin) => addMcpServer(admin, { name: text(form, 'name'), url: text(form, 'url'), token: text(form, 'token') }));
+  let consent: string | undefined;
+  await run(async (admin) => {
+    const started = await startMcp(admin, { name: text(form, 'name'), url: text(form, 'url'), token: text(form, 'token') });
+    if (!('url' in started)) return;
+    (await cookies()).set(FLOW_COOKIE, started.cookie, { ...cookieOptions(), maxAge: 600 });
+    consent = started.url;
+  }, () => consent);
+}
+export async function chooseShared(form: FormData) {
+  const provider = (['trello', 'gitlab', 'jira'] as const).find((k) => k === form.get('provider'));
+  if (!provider) redirect('/ayarlar');
+  await run((admin) => chooseResources(admin, provider, form.getAll('id').map(String)));
 }
 export async function saveMcp(form: FormData) {
   await run((admin) => setMcpReadOnly(admin, Number(form.get('id')), form.getAll('readOnly').map(String)));

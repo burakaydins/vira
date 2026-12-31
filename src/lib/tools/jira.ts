@@ -1,14 +1,18 @@
 import { z } from 'zod';
 import { ToolError, type ToolProvider } from '../agent/tool';
+import { teamAccess } from '../connect/access';
 import { loadConnection } from '../connect/store';
 import { jsonRequest } from './http';
 
-type Config = { site: string; email: string; projects: string[] };
+type Config = { site: string; email?: string; cloudId?: string; projects: string[] };
 
-export const jiraApi = (c: Config, token: string) => (path: string, method?: string, body?: unknown) =>
-  jsonRequest('Jira', `${c.site}/rest/api/3${path}`, {
-    authorization: `Basic ${Buffer.from(`${c.email}:${token}`).toString('base64')}`,
-  }, method, body);
+/** `cloudId` varsa OAuth: istekler Atlassian kapısından, yenilenebilir anahtarla gider. */
+export const jiraApi = (c: Config, auth: string | (() => Promise<string>)) => async (path: string, method?: string, body?: unknown) => {
+  const authorization =
+    typeof auth === 'string' ? `Basic ${Buffer.from(`${c.email}:${auth}`).toString('base64')}` : `Bearer ${await auth()}`;
+  const base = c.cloudId ? `https://api.atlassian.com/ex/jira/${c.cloudId}` : c.site;
+  return jsonRequest('Jira', `${base}/rest/api/3${path}`, { authorization }, method, body);
+};
 
 const toDoc = (text: string) => ({
   type: 'doc',
@@ -27,10 +31,10 @@ const create = z.object({ project: z.string(), title: z.string().min(1).max(250)
 const comment = z.object({ key, text: z.string().min(1) });
 
 export const jiraProvider: ToolProvider = async (ctx) => {
-  const conn = await loadConnection<{ token: string }, Config>(ctx.teamId, 'jira');
-  if (!conn) return [];
+  const conn = await loadConnection<{ token?: string }, Config>(ctx.teamId, 'jira');
+  if (!conn?.config.projects.length) return [];
   const { projects, site } = conn.config;
-  const api = jiraApi(conn.config, conn.secret.token);
+  const api = jiraApi(conn.config, conn.secret.token ?? (() => teamAccess(ctx.teamId, 'jira')));
 
   const project = (p: string) => {
     const up = p.toUpperCase();

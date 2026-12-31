@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { db } from '../../db/client';
 import { personalAccounts } from '../../db/schema';
 import { ToolError, type Ctx, type ToolProvider } from '../agent/tool';
-import { feedbin, personalOf, raindrop } from '../connect/personal';
+import { feedbin, personalOf, raindrop, raindropAccess } from '../connect/personal';
 
 /** Kişisel listeler kanalda görünmesin: yalnız özel mesajda ve yalnız sahibine. */
 async function mine(ctx: Ctx) {
@@ -13,6 +13,11 @@ async function need<K extends 'feedbin' | 'raindrop'>(ctx: Ctx, kind: K) {
   const account = (await mine(ctx))?.[kind];
   if (!account) throw new ToolError(`${kind} hesabın bağlı değil. Özelden "okuma bağla" yazabilirsin.`);
   return account as NonNullable<Awaited<ReturnType<typeof mine>>>[K] & {};
+}
+
+async function raindropToken(ctx: Ctx) {
+  await need(ctx, 'raindrop');
+  return raindropAccess(ctx.teamId, ctx.userId, (await mine(ctx))!);
 }
 
 export const readingProvider: ToolProvider = async (ctx) => {
@@ -48,7 +53,7 @@ export const readingProvider: ToolProvider = async (ctx) => {
       allowed,
       run: async ({ query }: { query: string }, c) => {
         const q = new URLSearchParams({ search: query, perpage: '20', sort: '-created' });
-        const { items } = await raindrop(await need(c, 'raindrop'))(`/raindrops/0?${q}`);
+        const { items } = await raindrop(await raindropToken(c))(`/raindrops/0?${q}`);
         return items.map((i: any) => `${i.title} ${i.link}`).join('\n') || 'Sonuç yok.';
       },
     },
@@ -60,7 +65,7 @@ export const readingProvider: ToolProvider = async (ctx) => {
       allowed,
       preview: async ({ url }: { url: string }) => `Raindrop’a kaydedilecek\n${url}`,
       run: async ({ url }: { url: string }, c) => {
-        await raindrop(await need(c, 'raindrop'))('/raindrop', 'POST', { link: url, pleaseParse: {} });
+        await raindrop(await raindropToken(c))('/raindrop', 'POST', { link: url, pleaseParse: {} });
         return 'Raindrop’a kaydedildi.';
       },
     },

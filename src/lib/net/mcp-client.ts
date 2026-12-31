@@ -3,7 +3,11 @@ import { safeRequest } from './safe-request';
 /** MCP "Streamable HTTP" istemcisi: araç listesi ve araç çağrısı kadar. */
 const PROTOCOL = '2025-06-18';
 export type McpTool = { name: string; description: string; inputSchema: Record<string, unknown> };
-export class McpRejected extends Error {}
+export class McpRejected extends Error {
+  constructor(message: string, readonly status = 0, readonly challenge = '') {
+    super(message);
+  }
+}
 
 function answer(text: string, sse: boolean, id: number): any {
   const messages = sse
@@ -39,7 +43,7 @@ export async function mcpConnect(url: string, token: string) {
       body: JSON.stringify({ jsonrpc: '2.0', id, method, params }),
       until: id === undefined ? undefined : (text) => answer(text, true, id) !== null,
     });
-    if (res.status >= 400 && res.status < 500) throw new McpRejected(`Sunucu isteği reddetti (${res.status}).`);
+    if (res.status >= 400 && res.status < 500) throw new McpRejected(`Sunucu isteği reddetti (${res.status}).`, res.status, res.headers['www-authenticate'] ?? '');
     if (res.status >= 300) throw new Error(`mcp ${res.status}`);
     session = res.headers['mcp-session-id'] ?? session;
     if (id === undefined) return;
