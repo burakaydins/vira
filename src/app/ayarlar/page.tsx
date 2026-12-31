@@ -1,6 +1,6 @@
 import { activityView, settingsView } from '../../lib/teams';
 import { currentAdmin } from '../../lib/web';
-import { connectAppStore, remove, removeTeam, save, saveMember } from './actions';
+import { addGitlab, addJira, addTrello, connectAppStore, remove, removeTeam, save, saveMember } from './actions';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,6 +13,9 @@ const ERRORS: Record<string, string> = {
   appstore: 'App Store Connect anahtarı çalışmadı; kaydedilmedi.',
   onay: 'Silmek için kutuya SİL yaz.',
   github: 'GitHub bağlanamadı. Ayarlar sayfasından tekrar dene.',
+  jira: 'Jira bağlanamadı: adresi, anahtarı ve proje anahtarlarını kontrol et.',
+  trello: 'Trello bağlanamadı: anahtarları ve pano adlarını kontrol et.',
+  gitlab: 'GitLab bağlanamadı: anahtarı ve proje yollarını kontrol et.',
 };
 
 const STATUS: Record<string, string> = {
@@ -119,6 +122,57 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <textarea name="p8" rows={5} required autoComplete="off" spellCheck={false} />
           </label>
           <button>{appstore ? 'Anahtarı değiştir' : 'Bağla'}</button>
+        </form>
+      </section>
+
+      <section>
+        <h2>Jira</h2>
+        {view.connections.some((c) => c.kind === 'jira') && (
+          <form action={remove} className="row">
+            <span>Bağlı: {String(view.connections.find((c) => c.kind === 'jira')!.config.site)}</span>
+            <input type="hidden" name="kind" value="jira" />
+            <button>Bağlantıyı kaldır</button>
+          </form>
+        )}
+        <form action={addJira}>
+          <label>Adres (https://ekibiniz.atlassian.net)<input name="site" type="url" required autoComplete="off" /></label>
+          <label>Hesap e-postası<input name="email" type="email" required autoComplete="off" /></label>
+          <label>API anahtarı<input name="token" type="password" required autoComplete="off" /></label>
+          <label>Proje anahtarları (virgülle)<input name="projects" type="text" required autoComplete="off" /></label>
+          <button>Bağla</button>
+        </form>
+      </section>
+
+      <section>
+        <h2>Trello</h2>
+        {view.connections.some((c) => c.kind === 'trello') && (
+          <form action={remove} className="row">
+            <span>Bağlı: {(view.connections.find((c) => c.kind === 'trello')!.config.boards as { name: string }[]).map((b) => b.name).join(', ')}</span>
+            <input type="hidden" name="kind" value="trello" />
+            <button>Bağlantıyı kaldır</button>
+          </form>
+        )}
+        <form action={addTrello}>
+          <label>API key<input name="key" type="password" required autoComplete="off" /></label>
+          <label>Token<input name="token" type="password" required autoComplete="off" /></label>
+          <label>Pano adları (virgülle)<input name="boards" type="text" required autoComplete="off" /></label>
+          <button>Bağla</button>
+        </form>
+      </section>
+
+      <section>
+        <h2>GitLab.com</h2>
+        {view.connections.some((c) => c.kind === 'gitlab') && (
+          <form action={remove} className="row">
+            <span>Bağlı: {(view.connections.find((c) => c.kind === 'gitlab')!.config.projects as string[]).join(', ')}</span>
+            <input type="hidden" name="kind" value="gitlab" />
+            <button>Bağlantıyı kaldır</button>
+          </form>
+        )}
+        <form action={addGitlab}>
+          <label>Erişim anahtarı (api kapsamlı)<input name="token" type="password" required autoComplete="off" /></label>
+          <label>Projeler (grup/proje, virgülle)<input name="projects" type="text" required autoComplete="off" /></label>
+          <button>Bağla</button>
         </form>
       </section>
 

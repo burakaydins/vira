@@ -23,7 +23,7 @@ export type Settings = {
   monthlyLimitUsd: number;
 };
 
-export type SettingsErrorCode = 'yetki' | 'sayi' | 'anahtar' | 'uye' | 'sonadmin' | 'appstore' | 'github';
+export type SettingsErrorCode = 'yetki' | 'sayi' | 'anahtar' | 'uye' | 'sonadmin' | 'appstore' | 'github' | 'jira' | 'trello' | 'gitlab';
 export class SettingsError extends Error {
   constructor(readonly code: SettingsErrorCode) {
     super(code);
@@ -279,7 +279,7 @@ export async function deleteTeam(admin: Admin): Promise<void> {
   await purgeTeam(admin.teamId);
 }
 
-export async function disconnect(admin: Admin, kind: 'github' | 'appstore') {
+export async function disconnect(admin: Admin, kind: (typeof connections.$inferSelect)['kind']) {
   await requireAdmin(admin);
   await db.delete(connections).where(and(eq(connections.teamId, admin.teamId), eq(connections.kind, kind)));
 }

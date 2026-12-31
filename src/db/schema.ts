@@ -112,7 +112,7 @@ export const connections = pgTable(
   'connections',
   {
     teamId: text('team_id').notNull(),
-    kind: text('kind', { enum: ['github', 'appstore'] }).notNull(),
+    kind: text('kind', { enum: ['github', 'appstore', 'jira', 'trello', 'gitlab'] }).notNull(),
     secret: text('secret').notNull(),
     config: jsonb('config').$type<Record<string, unknown>>().notNull().default({}),
   },

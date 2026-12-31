@@ -3,6 +3,7 @@
 import { redirect } from 'next/navigation';
 import { SettingsError, deleteTeam, disconnect, saveSettings, setMember, type Admin } from '../../lib/teams';
 import { saveAppStore } from '../../lib/connect/appstore';
+import { connectGitlab, connectJira, connectTrello } from '../../lib/connect/trackers';
 import { currentAdmin } from '../../lib/web';
 
 async function run(work: (admin: Admin) => Promise<void>) {
@@ -47,8 +48,23 @@ export async function saveMember(form: FormData) {
 }
 
 export async function remove(form: FormData) {
-  const kind = form.get('kind') === 'appstore' ? 'appstore' : 'github';
+  const kind = (['github', 'appstore', 'jira', 'trello', 'gitlab'] as const).find((k) => k === form.get('kind'));
+  if (!kind) redirect('/ayarlar');
   await run((admin) => disconnect(admin, kind));
+}
+
+const text = (f: FormData, k: string) => String(f.get(k) ?? '');
+
+export async function addJira(form: FormData) {
+  await run((admin) =>
+    connectJira(admin, { site: text(form, 'site'), email: text(form, 'email'), token: text(form, 'token'), projects: text(form, 'projects') }),
+  );
+}
+export async function addTrello(form: FormData) {
+  await run((admin) => connectTrello(admin, { key: text(form, 'key'), token: text(form, 'token'), boards: text(form, 'boards') }));
+}
+export async function addGitlab(form: FormData) {
+  await run((admin) => connectGitlab(admin, { token: text(form, 'token'), projects: text(form, 'projects') }));
 }
 
 export async function removeTeam(form: FormData) {

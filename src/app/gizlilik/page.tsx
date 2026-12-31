@@ -12,7 +12,7 @@ export default function Privacy() {
         <li>Vira’yı etiketlediğin ya da ona yazdığın mesajlar ve cevapları (konuşma geçmişi).</li>
         <li>Vira bir konuda etiketlendiğinde o konudaki son mesajlar (cevabın parçası olarak).</li>
         <li>Vira’nın senin isteğinle okuduğu kod, issue, yorum ve çökme kayıtları (geçmişin parçası olarak).</li>
-        <li>Slack, yapay zekâ, GitHub ve App Store Connect anahtarları; şifrelenmiş olarak.</li>
+        <li>Slack, yapay zekâ, GitHub, App Store Connect, Jira, Trello ve GitLab anahtarları; şifrelenmiş olarak.</li>
         <li>Tahmini harcama kayıtları.</li>
       </ul>
       <h2>Kime gönderilir</h2>
@@ -21,7 +21,7 @@ export default function Privacy() {
         ekibinin kendi anahtarıyla gönderilir. Saklama ve kullanım o sağlayıcının koşullarına bağlıdır. Gemini’nin
         ücretsiz katmanında gönderilen veriler Google tarafından ürün geliştirmede kullanılabilir.
       </p>
-      <p>Onayladığın işler GitHub’a ya da App Store Connect’e gönderilir. Veriler satılmaz, reklam için kullanılmaz.</p>
+      <p>Onayladığın işler GitHub, GitLab, Jira, Trello ya da App Store Connect’e gönderilir. Veriler satılmaz, reklam için kullanılmaz.</p>
       <h2>Ne kadar saklanır</h2>
       <ul>
         <li>Mesaj kuyruğu ve onay kayıtları 30 gün sonra silinir.</li>
