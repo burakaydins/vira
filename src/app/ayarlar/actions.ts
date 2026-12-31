@@ -1,7 +1,7 @@
 'use server';
 
 import { redirect } from 'next/navigation';
-import { SettingsError, saveSettings, setMember, type Admin } from '../../lib/teams';
+import { SettingsError, disconnect, saveSettings, setMember, type Admin } from '../../lib/teams';
 import { currentAdmin } from '../../lib/web';
 
 async function run(work: (admin: Admin) => Promise<void>) {
@@ -42,4 +42,9 @@ export async function saveMember(form: FormData) {
       canReplyReviews: form.get('canReplyReviews') === 'on',
     }),
   );
+}
+
+export async function remove(form: FormData) {
+  const kind = form.get('kind') === 'appstore' ? 'appstore' : 'github';
+  await run((admin) => disconnect(admin, kind));
 }

@@ -173,3 +173,8 @@ export async function settingsView(admin: Admin) {
       .where(eq(connections.teamId, admin.teamId)),
   };
 }
+
+export async function disconnect(admin: Admin, kind: 'github' | 'appstore') {
+  await requireAdmin(admin);
+  await db.delete(connections).where(and(eq(connections.teamId, admin.teamId), eq(connections.kind, kind)));
+}

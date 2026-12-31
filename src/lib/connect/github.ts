@@ -1,0 +1,93 @@
+import { createPrivateKey } from 'node:crypto';
+import { SignJWT } from 'jose';
+import { and, eq, ne, sql } from 'drizzle-orm';
+import { db } from '../../db/client';
+import { connections } from '../../db/schema';
+import { ToolError } from '../agent/tool';
+import { seal } from '../crypto';
+import { SettingsError, isAdmin, type Admin } from '../teams';
+
+const API = 'https://api.github.com';
+
+async function send(url: string, token: string, body?: unknown): Promise<any> {
+  const res = await fetch(url, {
+    method: body === undefined ? 'GET' : 'POST',
+    headers: {
+      authorization: `Bearer ${token}`,
+      accept: 'application/vnd.github+json',
+      'x-github-api-version': '2022-11-28',
+      'user-agent': 'vira',
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+    signal: AbortSignal.timeout(20_000),
+  });
+  // 4xx: GitHub işi yapmadı. 5xx ve ağ hatasında sonuç belli değil.
+  if (res.status >= 400 && res.status < 500) throw new ToolError(`GitHub isteği reddetti (${res.status}).`);
+  if (!res.ok) throw new Error(`github ${res.status}`);
+  return res.json();
+}
+
+async function appToken(installationId: number): Promise<string> {
+  const pem = (process.env.GITHUB_APP_PRIVATE_KEY ?? '').replaceAll('\\n', '\n');
+  const now = Math.floor(Date.now() / 1000);
+  const jwt = await new SignJWT({})
+    .setProtectedHeader({ alg: 'RS256' })
+    .setIssuer(process.env.GITHUB_APP_ID!)
+    .setIssuedAt(now - 60)
+    .setExpirationTime(now + 540)
+    .sign(createPrivateKey(pem));
+  return (await send(`${API}/app/installations/${installationId}/access_tokens`, jwt, {})).token;
+}
+
+/** Ekibin kurulumuna ait, yalnız seçilen depoları gören istemci. */
+export async function githubClient(installationId: number) {
+  const token = await appToken(installationId);
+  return {
+    get: (path: string) => send(API + path, token),
+    post: (path: string, body: unknown) => send(API + path, token, body),
+  };
+}
+
+/** Kurulum dönüşü: kimliğin gerçekten bu kullanıcıya ait olduğunu GitHub'a sorar. */
+export async function connectGithub(admin: Admin, code: string, installationId: number): Promise<boolean> {
+  if (!(await isAdmin(admin.teamId, admin.userId))) throw new SettingsError('yetki');
+  const res = await fetch('https://github.com/login/oauth/access_token', {
+    method: 'POST',
+    headers: { accept: 'application/json' },
+    body: new URLSearchParams({
+      client_id: process.env.GITHUB_CLIENT_ID!,
+      client_secret: process.env.GITHUB_CLIENT_SECRET!,
+      code,
+    }),
+    signal: AbortSignal.timeout(20_000),
+  });
+  const { access_token } = await res.json();
+  if (!access_token) return false;
+  const { installations } = await send(`${API}/user/installations?per_page=100`, access_token);
+  const found = installations.find((i: { id: number }) => i.id === installationId);
+  if (!found) return false;
+
+  const [taken] = await db
+    .select()
+    .from(connections)
+    .where(
+      and(
+        eq(connections.kind, 'github'),
+        ne(connections.teamId, admin.teamId),
+        sql`${connections.config}->>'installationId' = ${String(installationId)}`,
+      ),
+    );
+  if (taken) return false;
+
+  const row = {
+    teamId: admin.teamId,
+    kind: 'github' as const,
+    secret: seal(String(installationId), `team:${admin.teamId}:github`),
+    config: { installationId, account: found.account?.login ?? '' },
+  };
+  await db
+    .insert(connections)
+    .values(row)
+    .onConflictDoUpdate({ target: [connections.teamId, connections.kind], set: row });
+  return true;
+}

@@ -1,6 +1,7 @@
 import type { Ctx, Tool, ToolProvider } from '../agent/tool';
+import { githubProvider } from './github';
 
-export const providers: ToolProvider[] = [];
+export const providers: ToolProvider[] = [githubProvider];
 
 export async function toolsFor(ctx: Ctx, from: ToolProvider[] = providers): Promise<Tool[]> {
   const out: Tool[] = [];
