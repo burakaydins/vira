@@ -26,7 +26,8 @@ const num = (f: FormData, k: string) => {
 export async function save(form: FormData) {
   await run((admin) =>
     saveSettings(admin, {
-      anthropicKey: String(form.get('anthropicKey') ?? '').trim() || undefined,
+      provider: form.get('provider') === 'gemini' ? 'gemini' : 'anthropic',
+      apiKey: String(form.get('apiKey') ?? '').trim() || undefined,
       model: String(form.get('model') ?? '').trim(),
       inputUsdPerMTok: num(form, 'input'),
       outputUsdPerMTok: num(form, 'output'),

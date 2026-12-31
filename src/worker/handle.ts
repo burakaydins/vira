@@ -2,7 +2,7 @@ import type Anthropic from '@anthropic-ai/sdk';
 import { execute, propose } from '../lib/actions';
 import type { ToolProvider } from '../lib/agent/tool';
 import { runTurn } from '../lib/agent/turn';
-import { BadKeyError, BudgetError, NoKeyError, type ModelRequest } from '../lib/ai/model';
+import { BadKeyError, BudgetError, NoKeyError, RateError, type ModelRequest } from '../lib/ai/model';
 import { finish, release, stash, type Job } from '../lib/queue';
 import { SlackError, type SlackApi } from '../lib/slack/api';
 import type { MessagePayload } from '../lib/slack/events';
@@ -22,6 +22,8 @@ function explain(e: unknown): string {
     return 'Yapay zekâ anahtarı bağlı değil. Yönetici bana özelden "ayarlar" yazıp bağlayabilir.';
   if (e instanceof BadKeyError) return 'Anahtar geçersiz. Yöneticinin ayarlardan yenilemesi gerekiyor.';
   if (e instanceof BudgetError) return 'Bu ayın harcama sınırı doldu. Yönetici ayarlardan yükseltebilir.';
+  if (e instanceof RateError)
+    return 'Yapay zekâ servisinin kullanım sınırına takıldım. Biraz sonra tekrar dene.';
   return FAILED;
 }
 

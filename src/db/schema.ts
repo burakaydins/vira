@@ -20,6 +20,8 @@ export const teams = pgTable('teams', {
   name: text('name').notNull(),
   botToken: text('bot_token').notNull(),
   anthropicKey: text('anthropic_key'),
+  provider: text('provider', { enum: ['anthropic', 'gemini'] }).notNull().default('anthropic'),
+  geminiKey: text('gemini_key'),
   model: text('model').notNull(),
   inputUsdPerMTok: money('input_usd_per_mtok').notNull(),
   outputUsdPerMTok: money('output_usd_per_mtok').notNull(),

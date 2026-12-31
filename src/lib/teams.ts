@@ -2,7 +2,8 @@ import { createHash, randomBytes } from 'node:crypto';
 import Anthropic from '@anthropic-ai/sdk';
 import { and, eq, gt, sql } from 'drizzle-orm';
 import { db } from '../db/client';
-import { connections, members, sessions, teams } from '../db/schema';
+import { connections, members, sessions, teams, threads } from '../db/schema';
+import { GEMINI_API } from './ai/gemini';
 import { monthSpend } from './ai/model';
 import { open, seal } from './crypto';
 
@@ -10,8 +11,11 @@ export const hash = (token: string) => createHash('sha256').update(token).digest
 const newToken = () => randomBytes(32).toString('base64url');
 
 export type Admin = { teamId: string; userId: string };
+export type Provider = 'anthropic' | 'gemini';
 export type Settings = {
-  anthropicKey?: string;
+  provider?: Provider;
+  /** Seçilen sağlayıcının anahtarı; boşsa kayıtlı olan kalır. */
+  apiKey?: string;
   model: string;
   inputUsdPerMTok: number;
   outputUsdPerMTok: number;
@@ -47,10 +51,7 @@ export async function installTeam(t: { teamId: string; name: string; botToken: s
         id: t.teamId,
         name: t.name,
         botToken,
-        model: process.env.DEFAULT_MODEL!,
-        inputUsdPerMTok: Number(process.env.DEFAULT_INPUT_USD_PER_MTOK),
-        outputUsdPerMTok: Number(process.env.DEFAULT_OUTPUT_USD_PER_MTOK),
-        cacheReadUsdPerMTok: Number(process.env.DEFAULT_CACHE_READ_USD_PER_MTOK),
+        ...defaults('anthropic'),
         monthlyLimitUsd: 20,
       })
       .onConflictDoUpdate({ target: teams.id, set: { name: t.name, botToken } });
@@ -112,7 +113,27 @@ export async function adminForToken(token: string): Promise<Admin | null> {
   return { teamId: s.teamId, userId: s.slackUserId };
 }
 
-async function checkKey(apiKey: string, model: string) {
+/** Sağlayıcının varsayılan modeli ve fiyatları ortam değişkenlerinden gelir. */
+function defaults(provider: Provider) {
+  const prefix = provider === 'gemini' ? 'GEMINI' : 'DEFAULT';
+  const env = (name: string) => process.env[`${prefix}_${name}`];
+  return {
+    model: env('MODEL')!,
+    inputUsdPerMTok: Number(env('INPUT_USD_PER_MTOK')),
+    outputUsdPerMTok: Number(env('OUTPUT_USD_PER_MTOK')),
+    cacheReadUsdPerMTok: Number(env('CACHE_READ_USD_PER_MTOK')),
+  };
+}
+
+async function checkKey(provider: Provider, apiKey: string, model: string) {
+  if (provider === 'gemini') {
+    const res = await fetch(`${GEMINI_API}/models/${encodeURIComponent(model)}`, {
+      headers: { 'x-goog-api-key': apiKey },
+      signal: AbortSignal.timeout(20_000),
+    });
+    if (!res.ok) throw new Error(`gemini ${res.status}`);
+    return;
+  }
   const api = new Anthropic({ apiKey, authToken: null, baseURL: 'https://api.anthropic.com' });
   await api.models.retrieve(model);
 }
@@ -122,19 +143,32 @@ export async function saveSettings(admin: Admin, s: Settings, check = checkKey) 
   const numbers = [s.inputUsdPerMTok, s.outputUsdPerMTok, s.cacheReadUsdPerMTok, s.monthlyLimitUsd];
   if (!s.model || numbers.some((n) => !Number.isFinite(n) || n < 0)) throw new SettingsError('sayi');
 
-  const binding = `team:${admin.teamId}:anthropic`;
   const [team] = await db.select().from(teams).where(eq(teams.id, admin.teamId));
-  const key = s.anthropicKey || (team.anthropicKey ? open(team.anthropicKey, binding) : undefined);
-  if (key && (s.anthropicKey || s.model !== team.model)) {
-    await check(key, s.model).catch(() => {
+  const provider = s.provider ?? team.provider;
+  const changed = provider !== team.provider;
+  const { apiKey, provider: _, ...rest } = s;
+  // Sağlayıcı değişti ama model alanı eskisiyle gönderildiyse yenisinin varsayılanları geçerlidir.
+  const values = changed && s.model === team.model ? { ...rest, ...defaults(provider) } : rest;
+
+  const binding = `team:${admin.teamId}:${provider}`;
+  const saved = provider === 'gemini' ? team.geminiKey : team.anthropicKey;
+  const key = apiKey || (saved ? open(saved, binding) : undefined);
+  if (key && (apiKey || changed || values.model !== team.model)) {
+    await check(provider, key, values.model).catch(() => {
       throw new SettingsError('anahtar');
     });
   }
-  const { anthropicKey, ...rest } = s;
+  const sealed = apiKey ? seal(apiKey, binding) : undefined;
   await db
     .update(teams)
-    .set({ ...rest, ...(anthropicKey ? { anthropicKey: seal(anthropicKey, binding) } : {}) })
+    .set({
+      ...values,
+      provider,
+      ...(sealed && (provider === 'gemini' ? { geminiKey: sealed } : { anthropicKey: sealed })),
+    })
     .where(eq(teams.id, admin.teamId));
+  // Bir sağlayıcının geçmişi ötekine verilemez.
+  if (changed) await db.update(threads).set({ fingerprint: '' }).where(eq(threads.teamId, admin.teamId));
 }
 
 export async function setMember(
@@ -165,7 +199,8 @@ export async function settingsView(admin: Admin) {
   const [t] = await db.select().from(teams).where(eq(teams.id, admin.teamId));
   return {
     name: t.name,
-    hasKey: !!t.anthropicKey,
+    provider: t.provider,
+    hasKey: !!(t.provider === 'gemini' ? t.geminiKey : t.anthropicKey),
     model: t.model,
     inputUsdPerMTok: t.inputUsdPerMTok,
     outputUsdPerMTok: t.outputUsdPerMTok,

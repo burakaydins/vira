@@ -25,3 +25,5 @@ button {
 .muted { opacity: .7; font-size: .9rem; }
 .note { border: 1px solid var(--line); border-radius: 8px; padding: .75rem 1rem; }
 a { color: color-mix(in srgb, var(--accent) 60%, currentColor); }
+
+select { width: 100%; font: inherit; padding: 0.6rem; }

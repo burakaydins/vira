@@ -4,10 +4,10 @@ import { db } from '../../db/client';
 import { teams, usage } from '../../db/schema';
 import { open } from '../crypto';
 import { costUsd } from './cost';
+import { BadKeyError, BudgetError, NoKeyError } from './errors';
+import { geminiMessage } from './gemini';
 
-export class NoKeyError extends Error {}
-export class BudgetError extends Error {}
-export class BadKeyError extends Error {}
+export { BadKeyError, BudgetError, NoKeyError, RateError } from './errors';
 
 export type ModelRequest = {
   system: string;
@@ -36,12 +36,34 @@ export async function callModel(
   client: ClientFactory = defaultClient,
 ): Promise<Anthropic.Beta.BetaMessage> {
   const [team] = await db.select().from(teams).where(eq(teams.id, teamId));
-  if (!team?.anthropicKey) throw new NoKeyError();
+  const gemini = team?.provider === 'gemini';
+  const sealed = gemini ? team.geminiKey : team?.anthropicKey;
+  if (!team || !sealed) throw new NoKeyError();
   if ((await monthSpend(teamId)) >= team.monthlyLimitUsd) throw new BudgetError();
 
-  const api = client(open(team.anthropicKey, `team:${teamId}:anthropic`));
+  const apiKey = open(sealed, `team:${teamId}:${team.provider}`);
+  const message = gemini
+    ? await geminiMessage(apiKey, team.model, params)
+    : await claudeMessage(client(apiKey), team.model, params);
+
+  await db.insert(usage).values({
+    teamId,
+    costUsd: costUsd(message.usage, {
+      input: team.inputUsdPerMTok,
+      output: team.outputUsdPerMTok,
+      cacheRead: team.cacheReadUsdPerMTok,
+    }),
+  });
+  return message;
+}
+
+async function claudeMessage(
+  api: Anthropic,
+  model: string,
+  params: ModelRequest,
+): Promise<Anthropic.Beta.BetaMessage> {
   const base = {
-    model: team.model,
+    model,
     max_tokens: 64000,
     cache_control: { type: 'ephemeral' as const },
     ...params,
@@ -74,13 +96,5 @@ export async function callModel(
     throw e;
   }
 
-  await db.insert(usage).values({
-    teamId,
-    costUsd: costUsd(message.usage, {
-      input: team.inputUsdPerMTok,
-      output: team.outputUsdPerMTok,
-      cacheRead: team.cacheReadUsdPerMTok,
-    }),
-  });
   return message;
 }

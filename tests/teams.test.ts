@@ -62,11 +62,11 @@ test('son yönetici çıkarılamaz, ikinci yönetici varken çıkarılabilir', a
 test('anahtar denenir; geçersizse kaydedilmez, geri de gösterilmez', async () => {
   await install();
   await expect(
-    saveSettings(boss, { ...settings, anthropicKey: 'sk-bad' }, async () => { throw new Error('401'); }),
+    saveSettings(boss, { ...settings, apiKey: 'sk-bad' }, async () => { throw new Error('401'); }),
   ).rejects.toMatchObject({ code: 'anahtar' });
   expect((await settingsView(boss)).hasKey).toBe(false);
-  await saveSettings(boss, { ...settings, anthropicKey: 'sk-good' }, okCheck);
-  expect(okCheck).toHaveBeenLastCalledWith('sk-good', 'test-model');
+  await saveSettings(boss, { ...settings, apiKey: 'sk-good' }, okCheck);
+  expect(okCheck).toHaveBeenLastCalledWith('anthropic', 'sk-good', 'test-model');
   const view = await settingsView(boss);
   expect(view.hasKey).toBe(true);
   expect(JSON.stringify(view)).not.toMatch(/sk-good|xoxb/);

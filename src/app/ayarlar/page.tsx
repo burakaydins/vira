@@ -43,14 +43,25 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <p className="muted">Bu ay harcanan: {view.spentUsd.toFixed(2)} $ / {view.monthlyLimitUsd} $ (tahmini)</p>
         <form action={save}>
           <label>
-            Claude API anahtarı {view.hasKey ? '(bağlı; değiştirmeyeceksen boş bırak)' : '(bağlı değil)'}
-            <input type="password" name="anthropicKey" autoComplete="off" placeholder="sk-ant-…" />
+            Sağlayıcı
+            <select name="provider" defaultValue={view.provider} key={view.provider}>
+              <option value="anthropic">Claude (Anthropic)</option>
+              <option value="gemini">Gemini (Google)</option>
+            </select>
           </label>
-          <label>Model<input name="model" defaultValue={view.model} required /></label>
-          <label>Aylık harcama sınırı ($)<input name="limit" inputMode="decimal" defaultValue={view.monthlyLimitUsd} required /></label>
-          <label>Girdi fiyatı ($ / milyon token)<input name="input" inputMode="decimal" defaultValue={view.inputUsdPerMTok} required /></label>
-          <label>Çıktı fiyatı ($ / milyon token)<input name="output" inputMode="decimal" defaultValue={view.outputUsdPerMTok} required /></label>
-          <label>Önbellekten okuma fiyatı ($ / milyon token)<input name="cacheRead" inputMode="decimal" defaultValue={view.cacheReadUsdPerMTok} required /></label>
+          <label>
+            API anahtarı {view.hasKey ? '(bağlı; değiştirmeyeceksen boş bırak)' : '(bağlı değil)'}
+            <input type="password" name="apiKey" autoComplete="off" />
+          </label>
+          <p className="muted">
+            Sağlayıcıyı değiştirirsen model ve fiyatları olduğu gibi bırak; kaydedince yenileri gelir.
+            Gemini’nin ücretsiz katmanında gönderilen veriler Google tarafından ürün geliştirmede kullanılabilir.
+          </p>
+          <label>Model<input name="model" defaultValue={view.model} key={view.model} required /></label>
+          <label>Aylık harcama sınırı ($)<input name="limit" inputMode="decimal" defaultValue={view.monthlyLimitUsd} key={view.monthlyLimitUsd} required /></label>
+          <label>Girdi fiyatı ($ / milyon token)<input name="input" inputMode="decimal" defaultValue={view.inputUsdPerMTok} key={view.inputUsdPerMTok} required /></label>
+          <label>Çıktı fiyatı ($ / milyon token)<input name="output" inputMode="decimal" defaultValue={view.outputUsdPerMTok} key={view.outputUsdPerMTok} required /></label>
+          <label>Önbellekten okuma fiyatı ($ / milyon token)<input name="cacheRead" inputMode="decimal" defaultValue={view.cacheReadUsdPerMTok} key={view.cacheReadUsdPerMTok} required /></label>
           <button>Kaydet</button>
         </form>
       </section>

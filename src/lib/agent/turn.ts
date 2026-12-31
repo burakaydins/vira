@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import Anthropic from '@anthropic-ai/sdk';
+import { GeminiRejected } from '../ai/gemini';
 import type { ModelRequest } from '../ai/model';
 import { loadThread, saveThread } from './history';
 import { ToolError, toApiTool, type Ctx, type Tool } from './tool';
@@ -79,7 +80,7 @@ export async function runTurn(ctx: Ctx, text: string, deps: TurnDeps): Promise<s
       res = await deps.call({ system: SYSTEM, messages, tools });
     } catch (e) {
       // Saklanan geçmiş reddediliyorsa konu kalıcı olarak kilitlenmesin.
-      if (!(e instanceof Anthropic.BadRequestError) || round > 0 || messages.length < 2) throw e;
+      if (!(e instanceof Anthropic.BadRequestError || e instanceof GeminiRejected) || round > 0 || messages.length < 2) throw e;
       messages.splice(0, messages.length - 1);
       restarted = true;
       res = await deps.call({ system: SYSTEM, messages, tools });
@@ -101,8 +102,8 @@ export async function runTurn(ctx: Ctx, text: string, deps: TurnDeps): Promise<s
         notes: [],
       });
       const reply =
-        content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('\n') ||
-        'Yanıt boş geldi.';
+        content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('\n')
+        .trim() || 'Yanıt boş geldi.';
       const notes = [
         restarted && '_Önceki konuşmayı okuyamadım; yeni konu olarak devam ettim._',
         tooLong && '_Bu konu çok uzadı; bir sonraki mesajda yeni konu olarak devam edeceğim._',
